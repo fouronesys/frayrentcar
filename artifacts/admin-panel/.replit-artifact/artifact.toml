@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Fray Rent Car Admin"
+description = "Panel de administración web responsive de Fray Rent Car (@fray_rentcar) con inicio de sesión seguro mediante Clerk. Permite al propietario subir vehículos con múltiples fotos en App Storage, fijar precios en USD, gestionar bloqueos de calendario por vehículo, confirmar reservas coordinadas por WhatsApp con disparo de notificaciones push, enviar campañas push y actualizar datos de contacto y marca."
+version = "1.0.0"
+id = "artifacts/admin-panel"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 20130
+
+[services.development]
+run = "pnpm --filter @workspace/admin-panel run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/admin-panel", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/admin-panel/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "20130"
+BASE_PATH = "/"
