@@ -18,8 +18,15 @@
       }
     },
     "web": {
+      "bundler": "metro",
       "favicon": "./assets/images/icon.png",
-      "output": "static"
+      "output": "single",
+      "name": "Fray Rent Car",
+      "shortName": "Fray Rent Car",
+      "themeColor": "#070709",
+      "backgroundColor": "#070709",
+      "display": "standalone",
+      "lang": "es"
     },
     "plugins": [
       "expo-router",

@@ -55,6 +55,42 @@ export default function RootLayout() {
     }
   }, [fontsLoaded, fontError]);
 
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+
+    const ensureLink = (rel: string, href: string, sizes?: string) => {
+      if (document.querySelector(`link[rel="${rel}"][href="${href}"]`)) return;
+      const link = document.createElement('link');
+      link.rel = rel;
+      link.href = href;
+      if (sizes) link.setAttribute('sizes', sizes);
+      document.head.appendChild(link);
+    };
+
+    const ensureMeta = (name: string, content: string) => {
+      if (document.querySelector(`meta[name="${name}"]`)) return;
+      const meta = document.createElement('meta');
+      meta.name = name;
+      meta.content = content;
+      document.head.appendChild(meta);
+    };
+
+    ensureLink('manifest', '/manifest.json');
+    ensureLink('apple-touch-icon', '/icons/apple-touch-icon.png', '180x180');
+    ensureMeta('theme-color', '#070709');
+    ensureMeta('apple-mobile-web-app-capable', 'yes');
+    ensureMeta('apple-mobile-web-app-status-bar-style', 'black-translucent');
+    ensureMeta('apple-mobile-web-app-title', 'Fray Rent Car');
+
+    if (
+      typeof window !== 'undefined' &&
+      'serviceWorker' in navigator &&
+      window.location.protocol === 'https:'
+    ) {
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+    }
+  }, []);
+
   if (!fontsLoaded && !fontError) return null;
 
   return (
