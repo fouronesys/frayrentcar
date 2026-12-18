@@ -8,7 +8,6 @@ import { ErrorBoundary } from "@/components/error-boundary";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
-import Landing from "@/pages/landing";
 import Dashboard from "@/pages/dashboard";
 import Fleet from "@/pages/fleet";
 import Bookings from "@/pages/bookings";
@@ -118,18 +117,36 @@ function AuthFrame({ children }: { children: ReactNode }) {
 }
 
 function SignInPage() {
-  return <AuthFrame><SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} /></AuthFrame>;
-}
-
-function SignUpPage() {
-  return <AuthFrame><SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} /></AuthFrame>;
-}
-
-function HomeRedirect() {
   return (
     <>
       <Show when="signed-in"><Redirect to="/dashboard" /></Show>
-      <Show when="signed-out"><Landing /></Show>
+      <Show when="signed-out">
+        <AuthFrame>
+          <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} />
+        </AuthFrame>
+      </Show>
+    </>
+  );
+}
+
+function SignUpPage() {
+  return (
+    <>
+      <Show when="signed-in"><Redirect to="/dashboard" /></Show>
+      <Show when="signed-out">
+        <AuthFrame>
+          <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} />
+        </AuthFrame>
+      </Show>
+    </>
+  );
+}
+
+function HomeGate() {
+  return (
+    <>
+      <Show when="signed-in"><Redirect to="/dashboard" /></Show>
+      <Show when="signed-out"><Redirect to="/sign-in" /></Show>
     </>
   );
 }
@@ -139,7 +156,7 @@ function protect(Page: ComponentType) {
     return (
       <>
         <Show when="signed-in"><Page /></Show>
-        <Show when="signed-out"><Redirect to="/" /></Show>
+        <Show when="signed-out"><Redirect to="/sign-in" /></Show>
       </>
     );
   };
@@ -197,7 +214,7 @@ function ClerkProviderWithRoutes() {
         <TooltipProvider>
           <RoutedErrorBoundary>
             <Switch>
-              <Route path="/" component={HomeRedirect} />
+              <Route path="/" component={HomeGate} />
               <Route path="/sign-in/*?" component={SignInPage} />
               <Route path="/sign-up/*?" component={SignUpPage} />
               <Route path="/dashboard" component={PDashboard} />
