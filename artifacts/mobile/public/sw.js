@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fray-rentcar-pwa-v1';
+const CACHE_NAME = 'fray-rentcar-pwa-v2';
 const APP_SHELL_URLS = [
   '/',
   '/manifest.json',
@@ -92,7 +92,13 @@ self.addEventListener('fetch', (event) => {
       caches.match(request).then((cached) => {
         if (cached) return cached;
         return fetch(request).then((response) => {
-          if (response && response.ok && response.type === 'basic') {
+          const contentType = response?.headers?.get('content-type') || '';
+          if (
+            response &&
+            response.ok &&
+            response.type === 'basic' &&
+            !contentType.includes('text/html')
+          ) {
             const copy = response.clone();
             caches
               .open(CACHE_NAME)
