@@ -1,10 +1,15 @@
+import { Platform } from 'react-native';
+
 export function resolveApiMediaUrl(pathOrUrl: string | null | undefined): string | null {
   if (!pathOrUrl) return null;
   if (pathOrUrl.startsWith('http://') || pathOrUrl.startsWith('https://')) {
     return pathOrUrl;
   }
-  const domain = process.env.EXPO_PUBLIC_DOMAIN;
   const normalizedPath = pathOrUrl.startsWith('/') ? pathOrUrl : `/${pathOrUrl}`;
+  if (Platform.OS === 'web') {
+    return normalizedPath;
+  }
+  const domain = process.env.EXPO_PUBLIC_DOMAIN;
   if (domain) {
     return `https://${domain}${normalizedPath}`;
   }
