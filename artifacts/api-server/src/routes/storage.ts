@@ -12,6 +12,7 @@ import express, {
 
 import {
   createLocalUploadTarget,
+  InvalidUploadPathError,
   isLocalStorageEnabled,
   readLocalUpload,
   saveLocalUpload,
@@ -21,6 +22,7 @@ import {
   ObjectStorageService,
 } from "../lib/objectStorage";
 import { getClerkUserId } from "../middlewares/auth";
+import { getClerkProxyHost } from "../middlewares/clerkProxyMiddleware";
 
 const router: IRouter = Router();
 const objectStorageService = new ObjectStorageService();
@@ -49,7 +51,10 @@ router.post(
       const { name, size, contentType } = parsed.data;
 
       if (isLocalStorageEnabled()) {
-        const target = createLocalUploadTarget(name);
+        const host =
+          getClerkProxyHost(req) ?? req.get("host") ?? "frayrentcar.com";
+        const origin = `${req.protocol}://${host}`;
+        const target = createLocalUploadTarget(name, origin);
         res.json(
           RequestUploadUrlResponse.parse({
             uploadURL: target.uploadURL,
@@ -115,6 +120,10 @@ router.put(
       await saveLocalUpload(wildcardPath, req.body, contentType);
       res.status(200).json({ ok: true, objectPath: `/objects/${wildcardPath}` });
     } catch (error) {
+      if (error instanceof InvalidUploadPathError) {
+        res.status(400).json({ error: "Invalid upload path" });
+        return;
+      }
       req.log.error({ err: error }, "Error saving local upload");
       res.status(500).json({ error: "Failed to save uploaded file" });
     }
@@ -202,6 +211,10 @@ router.get(
         res.end();
       }
     } catch (error) {
+      if (error instanceof InvalidUploadPathError) {
+        res.status(400).json({ error: "Invalid object path" });
+        return;
+      }
       if (error instanceof ObjectNotFoundError) {
         req.log.warn({ err: error }, "Object not found");
         res.status(404).json({ error: "Object not found" });

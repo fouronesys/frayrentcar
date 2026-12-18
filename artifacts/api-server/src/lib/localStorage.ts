@@ -15,8 +15,18 @@ const MIME_BY_EXT: Record<string, string> = {
   ".pdf": "application/pdf",
 };
 
+export class InvalidUploadPathError extends Error {
+  constructor(message = "Invalid upload path") {
+    super(message);
+    this.name = "InvalidUploadPathError";
+    Object.setPrototypeOf(this, InvalidUploadPathError.prototype);
+  }
+}
+
 export function isLocalStorageEnabled(): boolean {
-  return Boolean(process.env.UPLOADS_DIR && process.env.UPLOADS_DIR.trim().length > 0);
+  return Boolean(
+    process.env.UPLOADS_DIR && process.env.UPLOADS_DIR.trim().length > 0,
+  );
 }
 
 export function getUploadsDir(): string {
@@ -30,14 +40,20 @@ export function getUploadsDir(): string {
 export function resolveSafeUploadPath(relativePath: string): string {
   const baseDir = getUploadsDir();
   const cleaned = relativePath.replace(/^\/+/, "");
+  if (!cleaned || cleaned.endsWith(".meta.json")) {
+    throw new InvalidUploadPathError();
+  }
   const resolved = path.resolve(baseDir, cleaned);
   if (resolved !== baseDir && !resolved.startsWith(`${baseDir}${path.sep}`)) {
-    throw new Error("Invalid upload path");
+    throw new InvalidUploadPathError();
   }
   return resolved;
 }
 
-export function createLocalUploadTarget(originalName: string): {
+export function createLocalUploadTarget(
+  originalName: string,
+  origin: string,
+): {
   uploadURL: string;
   objectPath: string;
   relativePath: string;
@@ -45,9 +61,10 @@ export function createLocalUploadTarget(originalName: string): {
   const rawExt = path.extname(originalName || "").toLowerCase();
   const safeExt = /^\.[a-z0-9]{1,8}$/.test(rawExt) ? rawExt : "";
   const relativePath = `uploads/${randomUUID()}${safeExt}`;
+  const cleanOrigin = origin.replace(/\/+$/, "");
   return {
     relativePath,
-    uploadURL: `/api/storage/local-upload/${relativePath}`,
+    uploadURL: `${cleanOrigin}/api/storage/local-upload/${relativePath}`,
     objectPath: `/objects/${relativePath}`,
   };
 }
@@ -76,9 +93,6 @@ export async function readLocalUpload(relativePath: string): Promise<{
   size: number;
 } | null> {
   const targetPath = resolveSafeUploadPath(relativePath);
-  if (targetPath.endsWith(".meta.json")) {
-    return null;
-  }
 
   let stat: fs.Stats;
   try {
@@ -95,7 +109,10 @@ export async function readLocalUpload(relativePath: string): Promise<{
   try {
     const rawMeta = await fsp.readFile(`${targetPath}.meta.json`, "utf-8");
     const parsed = JSON.parse(rawMeta) as { contentType?: string };
-    if (typeof parsed.contentType === "string" && parsed.contentType.length > 0) {
+    if (
+      typeof parsed.contentType === "string" &&
+      parsed.contentType.length > 0
+    ) {
       contentType = parsed.contentType;
     }
   } catch {
