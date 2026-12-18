@@ -1,3 +1,5 @@
+import fs from "fs";
+import path from "path";
 import express, { type Express } from "express";
 import cors from "cors";
 import pinoHttp from "pino-http";
@@ -13,6 +15,7 @@ import { logger } from "./lib/logger";
 
 const app: Express = express();
 app.set("etag", false);
+app.set("trust proxy", 1);
 
 app.use(
   pinoHttp({
@@ -59,5 +62,63 @@ app.use("/api", (req, res, next) => {
 });
 
 app.use("/api", router);
+
+if (process.env.SERVE_STATIC === "true") {
+  const adminDistDir = process.env.ADMIN_DIST_DIR
+    ? path.resolve(process.env.ADMIN_DIST_DIR)
+    : path.resolve(process.cwd(), "public/admin");
+  const pwaDistDir = process.env.PWA_DIST_DIR
+    ? path.resolve(process.env.PWA_DIST_DIR)
+    : path.resolve(process.cwd(), "public/pwa");
+
+  if (fs.existsSync(adminDistDir)) {
+    app.use((req, res, next) => {
+      if (req.originalUrl === "/admin") {
+        res.redirect(301, "/admin/");
+        return;
+      }
+      next();
+    });
+    app.use(
+      "/admin",
+      express.static(adminDistDir, {
+        index: "index.html",
+        maxAge: "1y",
+        setHeaders(res, filePath) {
+          if (filePath.endsWith(".html")) {
+            res.setHeader("Cache-Control", "no-cache");
+          }
+        },
+      }),
+    );
+    app.get("/admin/*splat", (_req, res) => {
+      res.setHeader("Cache-Control", "no-cache");
+      res.sendFile(path.join(adminDistDir, "index.html"));
+    });
+  }
+
+  if (fs.existsSync(pwaDistDir)) {
+    app.use(
+      "/",
+      express.static(pwaDistDir, {
+        index: "index.html",
+        maxAge: "1y",
+        setHeaders(res, filePath) {
+          if (filePath.endsWith(".html") || filePath.endsWith("sw.js")) {
+            res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+          }
+        },
+      }),
+    );
+    app.get("/{*splat}", (req, res, next) => {
+      if (req.path.startsWith("/api/") || req.path.startsWith("/admin")) {
+        next();
+        return;
+      }
+      res.setHeader("Cache-Control", "no-cache");
+      res.sendFile(path.join(pwaDistDir, "index.html"));
+    });
+  }
+}
 
 export default app;

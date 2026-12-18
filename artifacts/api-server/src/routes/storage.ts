@@ -3,8 +3,19 @@ import {
   RequestUploadUrlBody,
   RequestUploadUrlResponse,
 } from "@workspace/api-zod";
-import { Router, type IRouter, type Request, type Response } from "express";
+import express, {
+  Router,
+  type IRouter,
+  type Request,
+  type Response,
+} from "express";
 
+import {
+  createLocalUploadTarget,
+  isLocalStorageEnabled,
+  readLocalUpload,
+  saveLocalUpload,
+} from "../lib/localStorage";
 import {
   ObjectNotFoundError,
   ObjectStorageService,
@@ -37,6 +48,18 @@ router.post(
     try {
       const { name, size, contentType } = parsed.data;
 
+      if (isLocalStorageEnabled()) {
+        const target = createLocalUploadTarget(name);
+        res.json(
+          RequestUploadUrlResponse.parse({
+            uploadURL: target.uploadURL,
+            objectPath: target.objectPath,
+            metadata: { name, size, contentType },
+          }),
+        );
+        return;
+      }
+
       const uploadURL = await objectStorageService.getObjectEntityUploadURL();
       const objectPath =
         objectStorageService.normalizeObjectEntityPath(uploadURL);
@@ -51,6 +74,49 @@ router.post(
     } catch (error) {
       req.log.error({ err: error }, "Error generating upload URL");
       res.status(500).json({ error: "Failed to generate upload URL" });
+    }
+  },
+);
+
+/**
+ * PUT /storage/local-upload/*
+ *
+ * Direct binary upload endpoint used when UPLOADS_DIR persistent volume is enabled
+ * (e.g. CapRover deployments). Protected by Clerk admin authentication.
+ */
+router.put(
+  "/storage/local-upload/*path",
+  express.raw({ type: "*/*", limit: "25mb" }),
+  async (req: Request, res: Response): Promise<void> => {
+    if (!isLocalStorageEnabled()) {
+      res.status(404).json({ error: "Local storage is not enabled" });
+      return;
+    }
+
+    const userId = getClerkUserId(req);
+    if (!userId) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+      res.status(400).json({ error: "Empty upload payload" });
+      return;
+    }
+
+    try {
+      const raw = req.params.path;
+      const wildcardPath = Array.isArray(raw) ? raw.join("/") : raw;
+      const contentType =
+        typeof req.headers["content-type"] === "string"
+          ? req.headers["content-type"]
+          : "application/octet-stream";
+
+      await saveLocalUpload(wildcardPath, req.body, contentType);
+      res.status(200).json({ ok: true, objectPath: `/objects/${wildcardPath}` });
+    } catch (error) {
+      req.log.error({ err: error }, "Error saving local upload");
+      res.status(500).json({ error: "Failed to save uploaded file" });
     }
   },
 );
@@ -103,6 +169,21 @@ router.get(
     try {
       const raw = req.params.path;
       const wildcardPath = Array.isArray(raw) ? raw.join("/") : raw;
+
+      if (isLocalStorageEnabled()) {
+        const localFile = await readLocalUpload(wildcardPath);
+        if (!localFile) {
+          res.status(404).json({ error: "Object not found" });
+          return;
+        }
+        res.status(200);
+        res.setHeader("Content-Type", localFile.contentType);
+        res.setHeader("Content-Length", String(localFile.size));
+        res.setHeader("Cache-Control", "public, max-age=3600");
+        localFile.stream.pipe(res);
+        return;
+      }
+
       const objectPath = `/objects/${wildcardPath}`;
       const objectFile =
         await objectStorageService.getObjectEntityFile(objectPath);
