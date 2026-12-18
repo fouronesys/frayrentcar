@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather, Ionicons } from '@expo/vector-icons';
@@ -22,6 +23,7 @@ const SHOWROOM_HERO = require('@/assets/images/showroom-hero.png');
 export default function ContactScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const { data: settings } = useGetBusinessSettings();
 
   const topPadding = Platform.OS === 'web' ? 67 : insets.top + 14;
@@ -324,6 +326,34 @@ export default function ContactScreen() {
             ))}
           </View>
         </View>
+
+        <Pressable
+          onPress={() => {
+            Haptics.selectionAsync().catch(() => {});
+            router.push('/privacy');
+          }}
+          style={[
+            styles.igRow,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+            },
+          ]}
+          testID="contact-privacy-btn"
+        >
+          <Feather name="shield" size={18} color={colors.primary} />
+          <View style={styles.infoTexts}>
+            <Text style={[styles.infoValue, { color: colors.foreground }]}>
+              Política de Privacidad
+            </Text>
+            <Text
+              style={[styles.infoLabel, { color: colors.mutedForeground }]}
+            >
+              Consulta cómo protegemos tus datos en Fray Rent Car
+            </Text>
+          </View>
+          <Feather name="chevron-right" size={18} color={colors.mutedForeground} />
+        </Pressable>
       </View>
     </ScrollView>
   );

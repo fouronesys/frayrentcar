@@ -9,11 +9,8 @@ export function resolveApiMediaUrl(pathOrUrl: string | null | undefined): string
   if (Platform.OS === 'web') {
     return normalizedPath;
   }
-  const domain = process.env.EXPO_PUBLIC_DOMAIN;
-  if (domain) {
-    return `https://${domain}${normalizedPath}`;
-  }
-  return normalizedPath;
+  const domain = process.env.EXPO_PUBLIC_DOMAIN || 'frayrentcar.com';
+  return `https://${domain}${normalizedPath}`;
 }
 
 export function formatUsd(amount: number): string {

@@ -18,8 +18,8 @@ import {
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 
-const domain = process.env.EXPO_PUBLIC_DOMAIN;
-if (domain && Platform.OS !== 'web') {
+const domain = process.env.EXPO_PUBLIC_DOMAIN || 'frayrentcar.com';
+if (Platform.OS !== 'web') {
   setBaseUrl(`https://${domain}`);
 }
 
@@ -37,6 +37,7 @@ function RootLayoutNav() {
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="vehicle/[id]" options={{ headerShown: false }} />
+      <Stack.Screen name="privacy" options={{ headerShown: false }} />
     </Stack>
   );
 }

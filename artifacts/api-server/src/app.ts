@@ -11,6 +11,7 @@ import {
   getClerkProxyHost,
 } from "./middlewares/clerkProxyMiddleware";
 import router from "./routes";
+import { servePrivacyPolicy } from "./routes/privacy";
 import { logger } from "./lib/logger";
 
 const app: Express = express();
@@ -62,6 +63,8 @@ app.use("/api", (req, res, next) => {
 });
 
 app.use("/api", router);
+app.get("/api/privacy", servePrivacyPolicy);
+app.get("/privacy", servePrivacyPolicy);
 
 if (process.env.SERVE_STATIC === "true") {
   const adminDistDir = process.env.ADMIN_DIST_DIR
