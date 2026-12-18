@@ -1,0 +1,24 @@
+kind = "mobile"
+previewPath = "/mobile/"
+title = "Fray Rent Car"
+description = "Aplicación móvil nativa para iOS y Android de Fray Rent Car (@fray_rentcar) en República Dominicana. Permite explorar vehículos disponibles con precios en USD, seleccionar días en un calendario de disponibilidad real, reservar directo por WhatsApp con mensaje prellenado, recibir notificaciones push y contactar al negocio."
+version = "1.0.0"
+id = "artifacts/mobile"
+router = "expo-domain"
+
+[[services]]
+name = "expo"
+ensurePreviewReachable = "/status"
+paths = [ "/mobile/" ]
+localPort = 18115
+
+[services.development]
+run = "pnpm --filter @workspace/mobile run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/mobile", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/mobile", "run", "serve" ]
+
+[services.env]
+PORT = "18115"
+BASE_PATH = "/mobile/"

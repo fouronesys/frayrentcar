@@ -1,0 +1,228 @@
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'expo-constants';
+import * as Device from 'expo-device';
+import * as Notifications from 'expo-notifications';
+import { useRegisterPushDevice } from '@workspace/api-client-react';
+
+const STORAGE_KEYS = {
+  CUSTOMER_NAME: 'fray_customer_name',
+  CUSTOMER_PHONE: 'fray_customer_phone',
+  BOOKING_CODES: 'fray_booking_codes',
+  PUSH_TOKEN: 'fray_push_token',
+};
+
+if (Platform.OS !== 'web') {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowAlert: true,
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    }),
+  });
+}
+
+interface AppContextValue {
+  customerName: string;
+  customerPhone: string;
+  savedBookingCodes: string[];
+  expoPushToken: string | null;
+  pushStatus: 'idle' | 'granted' | 'denied' | 'unsupported';
+  isRequestingPush: boolean;
+  saveCustomerProfile: (name: string, phone: string) => Promise<void>;
+  recordBookingCode: (code: string) => Promise<void>;
+  enablePushNotifications: (phoneOverride?: string) => Promise<string | null>;
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+export function AppProvider({ children }: { children: React.ReactNode }) {
+  const [customerName, setCustomerName] = useState<string>('');
+  const [customerPhone, setCustomerPhone] = useState<string>('');
+  const [savedBookingCodes, setSavedBookingCodes] = useState<string[]>([]);
+  const [expoPushToken, setExpoPushToken] = useState<string | null>(null);
+  const [pushStatus, setPushStatus] = useState<
+    'idle' | 'granted' | 'denied' | 'unsupported'
+  >(Platform.OS === 'web' ? 'unsupported' : 'idle');
+  const [isRequestingPush, setIsRequestingPush] = useState<boolean>(false);
+
+  const registerDeviceMutation = useRegisterPushDevice();
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const [storedName, storedPhone, storedCodes, storedToken] =
+          await Promise.all([
+            AsyncStorage.getItem(STORAGE_KEYS.CUSTOMER_NAME),
+            AsyncStorage.getItem(STORAGE_KEYS.CUSTOMER_PHONE),
+            AsyncStorage.getItem(STORAGE_KEYS.BOOKING_CODES),
+            AsyncStorage.getItem(STORAGE_KEYS.PUSH_TOKEN),
+          ]);
+        if (!active) return;
+        if (storedName) setCustomerName(storedName);
+        if (storedPhone) setCustomerPhone(storedPhone);
+        if (storedCodes) {
+          const parsed = JSON.parse(storedCodes) as string[];
+          if (Array.isArray(parsed)) setSavedBookingCodes(parsed);
+        }
+        if (storedToken) {
+          setExpoPushToken(storedToken);
+          setPushStatus('granted');
+        }
+      } catch {
+        // Ignore storage bootstrap errors
+      }
+    })();
+
+    if (Platform.OS !== 'web') {
+      Notifications.getPermissionsAsync()
+        .then((perm) => {
+          if (!active) return;
+          if (perm.status === 'granted') setPushStatus('granted');
+          else if (perm.status === 'denied') setPushStatus('denied');
+        })
+        .catch(() => {});
+    }
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const saveCustomerProfile = useCallback(
+    async (name: string, phone: string) => {
+      const cleanName = name.trim();
+      const cleanPhone = phone.trim();
+      setCustomerName(cleanName);
+      setCustomerPhone(cleanPhone);
+      await Promise.all([
+        AsyncStorage.setItem(STORAGE_KEYS.CUSTOMER_NAME, cleanName),
+        AsyncStorage.setItem(STORAGE_KEYS.CUSTOMER_PHONE, cleanPhone),
+      ]);
+    },
+    [],
+  );
+
+  const recordBookingCode = useCallback(async (code: string) => {
+    setSavedBookingCodes((prev) => {
+      const next = Array.from(new Set([code, ...prev])).slice(0, 20);
+      AsyncStorage.setItem(STORAGE_KEYS.BOOKING_CODES, JSON.stringify(next)).catch(
+        () => {},
+      );
+      return next;
+    });
+  }, []);
+
+  const enablePushNotifications = useCallback(
+    async (phoneOverride?: string): Promise<string | null> => {
+      if (Platform.OS === 'web') {
+        setPushStatus('unsupported');
+        return null;
+      }
+
+      setIsRequestingPush(true);
+      try {
+        if (Platform.OS === 'android') {
+          await Notifications.setNotificationChannelAsync('default', {
+            name: 'Fray Rent Car',
+            importance: Notifications.AndroidImportance.MAX,
+            vibrationPattern: [0, 250, 250, 250],
+            lightColor: '#E6B83A',
+          });
+        }
+
+        const existing = await Notifications.getPermissionsAsync();
+        let finalStatus = existing.status;
+        if (finalStatus !== 'granted') {
+          const requested = await Notifications.requestPermissionsAsync();
+          finalStatus = requested.status;
+        }
+
+        if (finalStatus !== 'granted') {
+          setPushStatus('denied');
+          return null;
+        }
+
+        setPushStatus('granted');
+
+        let tokenValue: string | null = null;
+        if (Device.isDevice) {
+          const projectId =
+            Constants?.expoConfig?.extra?.eas?.projectId ??
+            Constants?.easConfig?.projectId;
+          const tokenResponse = projectId
+            ? await Notifications.getExpoPushTokenAsync({ projectId })
+            : await Notifications.getExpoPushTokenAsync();
+          tokenValue = tokenResponse.data;
+        }
+
+        if (tokenValue) {
+          setExpoPushToken(tokenValue);
+          await AsyncStorage.setItem(STORAGE_KEYS.PUSH_TOKEN, tokenValue);
+          const platform: 'ios' | 'android' | 'web' =
+            Platform.OS === 'ios' ? 'ios' : 'android';
+          await registerDeviceMutation.mutateAsync({
+            data: {
+              expoPushToken: tokenValue,
+              platform,
+              customerPhone: phoneOverride ?? (customerPhone || null),
+            },
+          });
+        }
+
+        return tokenValue;
+      } catch {
+        return null;
+      } finally {
+        setIsRequestingPush(false);
+      }
+    },
+    [customerPhone, registerDeviceMutation],
+  );
+
+  const value = useMemo<AppContextValue>(
+    () => ({
+      customerName,
+      customerPhone,
+      savedBookingCodes,
+      expoPushToken,
+      pushStatus,
+      isRequestingPush,
+      saveCustomerProfile,
+      recordBookingCode,
+      enablePushNotifications,
+    }),
+    [
+      customerName,
+      customerPhone,
+      savedBookingCodes,
+      expoPushToken,
+      pushStatus,
+      isRequestingPush,
+      saveCustomerProfile,
+      recordBookingCode,
+      enablePushNotifications,
+    ],
+  );
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+}
+
+export function useAppContext(): AppContextValue {
+  const ctx = useContext(AppContext);
+  if (!ctx) {
+    throw new Error('useAppContext must be used inside AppProvider');
+  }
+  return ctx;
+}
