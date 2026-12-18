@@ -25,7 +25,7 @@ export default function Bookings() {
 
   return (
     <Shell title="Bandeja de reservas" kicker="Coordinadas por WhatsApp">
-      <div className="mb-5 flex gap-1 overflow-x-auto rounded-lg border border-border bg-card p-1">
+      <div className="mb-5 flex gap-1 overflow-x-auto rounded-lg border border-amber-400/15 bg-[#100e0b]/95 backdrop-blur-xl p-1">
         {FILTERS.map((f) => (
           <button key={f} onClick={() => setFilter(f)} data-testid={`filter-${f}`}
             className={cn("whitespace-nowrap rounded-md px-3.5 py-1.5 text-sm font-medium transition", filter === f ? "bg-gold text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
@@ -37,13 +37,13 @@ export default function Bookings() {
       {isError ? <ErrorBox onRetry={() => refetch()} /> : isLoading ? (
         <div className="space-y-2">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-16 bg-muted" />)}</div>
       ) : !data?.length ? (
-        <div className="panel flex flex-col items-center gap-2 p-14 text-center">
+        <div className="panel panel-hair flex flex-col items-center gap-2 p-14 text-center">
           <CalendarRange className="h-8 w-8 text-gold/60" />
           <div className="font-display text-lg">Sin reservas {filter !== "all" ? FILTER_LABEL[filter].toLowerCase() : ""}</div>
           <p className="text-sm text-muted-foreground">Cuando entren nuevas solicitudes desde la app aparecerán aquí.</p>
         </div>
       ) : (
-        <div className="panel overflow-hidden">
+        <div className="panel panel-hair overflow-hidden">
           <div className="hidden grid-cols-[100px_1.3fr_1.2fr_1fr_90px_110px] gap-3 border-b border-border px-5 py-2.5 md:grid">
             {["Código", "Cliente", "Vehículo", "Fechas", "Total", "Estado"].map((h) => <span key={h} className="tick">{h}</span>)}
           </div>
@@ -71,7 +71,7 @@ export default function Bookings() {
       )}
 
       <Sheet open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
-        <SheetContent className="w-full overflow-y-auto border-border bg-card sm:max-w-md">
+        <SheetContent className="w-full overflow-y-auto border-amber-400/15 bg-[#100e0b]/95 backdrop-blur-xl sm:max-w-md">
           {selected && <BookingDetail key={selected.id} booking={selected} onDone={() => setSelected(null)} />}
         </SheetContent>
       </Sheet>

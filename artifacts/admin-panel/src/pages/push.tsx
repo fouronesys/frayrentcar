@@ -37,13 +37,13 @@ export default function Push() {
     <Shell title="Centro de notificaciones" kicker="Expo Push">
       <div className="grid gap-6 lg:grid-cols-[420px_1fr]">
         <div className="space-y-4">
-          <div className="panel relative overflow-hidden p-5">
+          <div className="panel panel-hair relative overflow-hidden p-5">
             <div className="tick flex items-center gap-2"><Smartphone className="h-3 w-3" />Dispositivos activos</div>
             {isLoading ? <Skeleton className="mt-3 h-10 w-24 bg-muted" /> : <div className="mt-2 font-mono text-5xl font-semibold gold-text" data-testid="text-active-devices">{data?.activeDevicesCount ?? 0}</div>}
             <p className="mt-1 text-xs text-muted-foreground">Teléfonos con la app instalada y avisos permitidos.</p>
           </div>
 
-          <div className="panel space-y-4 p-5">
+          <div className="panel panel-hair space-y-4 p-5">
             <h2 className="font-display text-lg font-bold">Redactar aviso</h2>
             <div className="grid grid-cols-2 gap-2">
               {(["promo", "announcement"] as const).map((t) => (
@@ -81,7 +81,7 @@ export default function Push() {
           </div>
         </div>
 
-        <div className="panel overflow-hidden">
+        <div className="panel panel-hair overflow-hidden">
           <div className="border-b border-border px-5 py-4"><h2 className="font-display text-lg font-bold">Historial de envíos</h2></div>
           {isError ? <div className="p-5"><ErrorBox onRetry={() => refetch()} /></div> : isLoading ? (
             <div className="space-y-2 p-5">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-16 bg-muted" />)}</div>

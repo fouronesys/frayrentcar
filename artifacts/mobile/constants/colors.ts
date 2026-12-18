@@ -1,48 +1,48 @@
 const frayDarkPalette = {
   // Legacy aliases
-  text: '#F7F7F8',
-  tint: '#E6B83A',
+  text: '#FAFAFC',
+  tint: '#E8BE4B',
 
-  // Core surfaces — Fray Rent Car obsidian showroom
-  background: '#0B0B0D',
-  foreground: '#F7F7F8',
+  // Core surfaces — Fray Rent Car luxury obsidian showroom
+  background: '#070709',
+  foreground: '#FAFAFC',
 
-  // Elevated surfaces
-  card: '#141418',
-  cardForeground: '#F7F7F8',
+  // Elevated smoked surfaces
+  card: '#111116',
+  cardForeground: '#FAFAFC',
 
-  // Primary gold metallic action color
-  primary: '#E6B83A',
-  primaryForeground: '#0B0B0D',
+  // Primary champagne metallic gold
+  primary: '#E8BE4B',
+  primaryForeground: '#09090B',
 
   // Secondary surfaces
-  secondary: '#1D1D24',
-  secondaryForeground: '#F0F0F3',
+  secondary: '#181820',
+  secondaryForeground: '#F0F0F5',
 
   // Muted elements
-  muted: '#191920',
-  mutedForeground: '#9A9AA8',
+  muted: '#14141B',
+  mutedForeground: '#9B9BAA',
 
   // Warm gold accent surface
-  accent: '#262112',
-  accentForeground: '#F5CF5B',
+  accent: '#231D0F',
+  accentForeground: '#F6D673',
 
   // Semantic colors
   destructive: '#EF4444',
   destructiveForeground: '#FFFFFF',
   success: '#22C55E',
   whatsapp: '#25D366',
-  whatsappForeground: '#062112',
+  whatsappForeground: '#041F0F',
 
-  // Borders & inputs
-  border: '#272730',
-  input: '#1B1B22',
+  // Hairline borders & inputs
+  border: '#24242F',
+  input: '#15151C',
 };
 
 const colors = {
   light: frayDarkPalette,
   dark: frayDarkPalette,
-  radius: 14,
+  radius: 16,
 };
 
 export default colors;

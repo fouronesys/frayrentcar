@@ -58,7 +58,7 @@ const clerkAppearance = {
   },
   elements: {
     rootBox: "w-full flex justify-center",
-    cardBox: "bg-[#15130f] border border-[#3a3125] rounded-2xl w-[440px] max-w-full overflow-hidden shadow-2xl",
+    cardBox: "!bg-[#15130f]/80 backdrop-blur-xl border border-[#d6b26a]/20 rounded-2xl w-[440px] max-w-full overflow-hidden shadow-2xl",
     card: "!shadow-none !border-0 !bg-transparent !rounded-none",
     footer: "!shadow-none !border-0 !bg-transparent !rounded-none",
     headerTitle: "!text-[#f4efe6] !font-bold !tracking-tight",
@@ -87,11 +87,31 @@ const clerkAppearance = {
 
 function AuthFrame({ children }: { children: ReactNode }) {
   return (
-    <div className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-background px-4 py-10">
-      <div className="pointer-events-none absolute left-1/2 top-0 h-[520px] w-[520px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,hsl(40_56%_62%/0.14),transparent_65%)]" />
-      <div className="relative w-full">
-        <div className="tick mb-5 text-center">Fray Rent Car · Acceso del propietario</div>
-        {children}
+    <div className="grid min-h-[100dvh] bg-background lg:grid-cols-[1.1fr_1fr]">
+      <div className="relative hidden overflow-hidden lg:block">
+        <img src={`${import.meta.env.BASE_URL}hero-showroom.png`} alt="" className="kenburns absolute inset-0 h-full w-full object-cover object-[70%_center]" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-black/90" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-black/60" />
+        <div className="relative flex h-full flex-col justify-between p-12">
+          <div className="flex items-center gap-3">
+            <img src={`${basePath}/logo.svg`} alt="" className="h-11 w-11" />
+            <div className="font-display text-lg font-bold tracking-tight">FRAY <span className="gold-text">RENT CAR</span></div>
+          </div>
+          <div className="max-w-md">
+            <div className="tick !text-[#e3c27f]">Showroom privado · República Dominicana</div>
+            <h2 className="mt-4 font-display text-5xl font-extrabold leading-[0.95] tracking-tight">Cada llave,<br /><span className="gold-text">bajo tu firma.</span></h2>
+            <p className="mt-5 text-sm leading-relaxed text-white/70">Tarifas en dólares, calendario por vehículo, reservas por WhatsApp y avisos push. La cabina del propietario de Fray Rent Car.</p>
+            <div className="gold-line mt-8 w-40" />
+          </div>
+        </div>
+      </div>
+      <div className="relative flex items-center justify-center overflow-hidden px-4 py-10">
+        <img src={`${import.meta.env.BASE_URL}hero-showroom.png`} alt="" className="absolute inset-0 h-full w-full object-cover opacity-25 lg:hidden" />
+        <div className="pointer-events-none absolute left-1/2 top-0 h-[520px] w-[520px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,hsl(40_56%_62%/0.12),transparent_65%)]" />
+        <div className="relative w-full">
+          <div className="tick mb-5 text-center">Fray Rent Car · Acceso del propietario</div>
+          {children}
+        </div>
       </div>
     </div>
   );

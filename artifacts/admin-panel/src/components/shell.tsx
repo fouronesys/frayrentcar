@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { useUser, useClerk } from "@clerk/react";
-import { LayoutGrid, CarFront, CalendarCheck2, BellRing, Settings2, LogOut, Menu, X } from "lucide-react";
+import { Plus, LayoutGrid, CarFront, CalendarCheck2, BellRing, Settings2, LogOut, Menu, X } from "lucide-react";
 import { useGetAdminDashboard } from "@workspace/api-client-react";
 import { cn } from "@/lib/utils";
+import { fmtDate } from "@/lib/fray";
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -57,7 +58,8 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
         </div>
       </Link>
       <div className="gold-line" />
-      <nav className="flex flex-col gap-1">
+      <div className="tick px-3 !text-[9px] !text-[#e3c27f]/70">Operación</div>
+      <nav className="-mt-4 flex flex-col gap-1">
         {NAV.map(({ href, label, icon: Icon }) => {
           const active = loc === href || loc.startsWith(href + "/");
           return (
@@ -68,10 +70,10 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
               data-testid={`link-nav-${href.slice(1)}`}
               className={cn(
                 "group relative flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors",
-                active ? "bg-sidebar-accent text-foreground" : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-foreground",
+                active ? "bg-gradient-to-r from-[#d6b26a]/15 to-transparent text-foreground shadow-[inset_0_0_0_1px_rgba(214,178,106,0.18)]" : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-foreground",
               )}
             >
-              <span className={cn("absolute left-0 top-2 bottom-2 w-[2px] rounded-full bg-gold transition-opacity", active ? "opacity-100" : "opacity-0")} />
+              <span className={cn("absolute left-0 top-2 bottom-2 w-[2px] rounded-full bg-gold shadow-[0_0_12px_2px_rgba(227,194,127,0.6)] transition-opacity", active ? "opacity-100" : "opacity-0")} />
               <Icon className={cn("h-4 w-4", active ? "text-gold" : "")} />
               <span className="flex-1">{label}</span>
               {href === "/bookings" && (data?.pendingBookings ?? 0) > 0 && (
@@ -89,8 +91,8 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
 export function Shell({ title, kicker, actions, children }: { title: string; kicker?: string; actions?: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="min-h-[100dvh] bg-background">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-sidebar-border bg-sidebar lg:block">
+    <div className="app-bg min-h-[100dvh]">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-amber-400/10 bg-[linear-gradient(180deg,hsl(30_10%_6%/0.85),hsl(30_10%_3%/0.95))] backdrop-blur-xl lg:block">
         <SideNav />
       </aside>
       {open && (
@@ -103,14 +105,17 @@ export function Shell({ title, kicker, actions, children }: { title: string; kic
         </div>
       )}
       <div className="lg:pl-64">
-        <header className="sticky top-0 z-20 border-b border-border/70 bg-background/85 backdrop-blur-md">
+        <header className="sticky top-0 z-20 border-b border-amber-400/10 bg-black/45 backdrop-blur-xl">
           <div className="flex items-center gap-3 px-4 py-4 md:px-8">
             <button className="lg:hidden text-muted-foreground" onClick={() => setOpen(true)} data-testid="button-open-menu"><Menu className="h-5 w-5" /></button>
             <div className="min-w-0 flex-1">
               {kicker && <div className="tick">{kicker}</div>}
               <h1 className="font-display text-xl font-bold tracking-tight md:text-2xl">{title}</h1>
             </div>
-            <div className="flex items-center gap-2">{actions}</div>
+            <div className="flex items-center gap-2">
+              <span className="hidden rounded-full border border-amber-400/15 px-3 py-1 font-mono text-[11px] capitalize text-muted-foreground xl:inline">{fmtDate(new Date().toISOString(), "EEE d MMM yyyy")}</span>
+              {actions ?? <Link href="/fleet" data-testid="button-quick-fleet" className="gold-btn flex items-center gap-1.5 rounded-md px-3.5 py-2 text-sm font-bold"><Plus className="h-4 w-4" /><span className="hidden sm:inline">Gestionar flota</span></Link>}
+            </div>
           </div>
         </header>
         <main className="px-4 py-6 md:px-8 md:py-8">{children}</main>

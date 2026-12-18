@@ -59,7 +59,7 @@ export default function Settings() {
         <div className="grid gap-4 md:grid-cols-2">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-24 bg-muted" />)}</div>
       ) : (
         <div className="grid gap-6 xl:grid-cols-[320px_1fr]">
-          <div className="panel h-fit p-5">
+          <div className="panel panel-hair h-fit p-5">
             <div className="tick">Logo oficial</div>
             <div className="mt-4 grid aspect-square place-items-center rounded-xl border border-dashed border-gold/30 bg-background">
               {form.logoUrl ? <img src={form.logoUrl} alt="Logo" className="h-3/4 w-3/4 object-contain" data-testid="img-logo" /> : <span className="text-sm text-muted-foreground">Sin logo</span>}
@@ -86,7 +86,7 @@ export default function Settings() {
               <F label="Dirección"><Input value={form.address} onChange={(e) => set("address", e.target.value)} data-testid="input-address" /></F>
               <F label="Horario"><Input value={form.businessHours} onChange={(e) => set("businessHours", e.target.value)} placeholder="Lun a Sáb, 8:00 a.m. – 7:00 p.m." data-testid="input-hours" /></F>
             </Section>
-            <section className="panel p-5">
+            <section className="panel panel-hair p-5">
               <h2 className="font-display text-lg font-bold">Lugares de entrega</h2>
               <div className="mt-4 flex flex-wrap gap-2">
                 {form.pickupLocations.map((l, i) => (
@@ -102,7 +102,7 @@ export default function Settings() {
                 <button type="submit" className="flex items-center gap-1 rounded-md border border-border px-3 text-sm hover:border-gold/50" data-testid="button-add-location"><Plus className="h-4 w-4" />Agregar</button>
               </form>
             </section>
-            <section className="panel p-5">
+            <section className="panel panel-hair p-5">
               <h2 className="font-display text-lg font-bold">Plantilla de WhatsApp</h2>
               <p className="mt-1 text-xs text-muted-foreground">Mensaje que el cliente envía al reservar. Usa variables como {"{codigo}"}, {"{vehiculo}"}, {"{fechas}"} según las admita el servidor.</p>
               <Textarea rows={6} value={form.whatsappTemplate} onChange={(e) => set("whatsappTemplate", e.target.value)} className="mt-3 font-mono text-sm" data-testid="input-wa-template" />
@@ -115,7 +115,7 @@ export default function Settings() {
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return <section className="panel p-5"><h2 className="font-display text-lg font-bold">{title}</h2><div className="mt-4 grid gap-4 md:grid-cols-2">{children}</div></section>;
+  return <section className="panel panel-hair p-5"><h2 className="font-display text-lg font-bold">{title}</h2><div className="mt-4 grid gap-4 md:grid-cols-2">{children}</div></section>;
 }
 function F({ label, children }: { label: string; children: React.ReactNode }) {
   return <label className="block"><span className="tick mb-1.5 block">{label}</span>{children}</label>;

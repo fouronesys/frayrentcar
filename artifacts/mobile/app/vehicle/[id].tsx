@@ -15,6 +15,7 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import {
@@ -209,10 +210,17 @@ export default function VehicleDetailScreen() {
             renderItem={({ item }) => (
               <Image
                 source={{ uri: item }}
-                style={{ width: SCREEN_WIDTH, height: 300 }}
+                style={{ width: SCREEN_WIDTH, height: 340 }}
                 contentFit="cover"
               />
             )}
+          />
+
+          <LinearGradient
+            colors={['rgba(7, 7, 9, 0.55)', 'transparent', 'rgba(7, 7, 9, 0.85)', '#070709']}
+            locations={[0, 0.35, 0.82, 1]}
+            pointerEvents="none"
+            style={StyleSheet.absoluteFill}
           />
 
           <Pressable
@@ -221,8 +229,8 @@ export default function VehicleDetailScreen() {
               styles.backBtn,
               {
                 top: Platform.OS === 'web' ? 20 : insets.top + 10,
-                backgroundColor: 'rgba(11, 11, 13, 0.75)',
-                borderColor: colors.border,
+                backgroundColor: 'rgba(7, 7, 9, 0.72)',
+                borderColor: 'rgba(232, 190, 75, 0.35)',
               },
             ]}
             testID="vehicle-detail-back"
@@ -232,6 +240,7 @@ export default function VehicleDetailScreen() {
 
           {photos.length > 1 && (
             <View style={styles.counterPill}>
+              <Feather name="camera" size={12} color={colors.primary} />
               <Text style={[styles.counterText, { color: colors.foreground }]}>
                 {activePhotoIndex + 1} / {photos.length}
               </Text>
@@ -631,26 +640,31 @@ const styles = StyleSheet.create({
   },
   galleryContainer: {
     position: 'relative',
-    height: 300,
+    height: 340,
     width: '100%',
   },
   backBtn: {
     position: 'absolute',
     left: 16,
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   counterPill: {
     position: 'absolute',
-    bottom: 12,
-    right: 12,
-    backgroundColor: 'rgba(11, 11, 13, 0.8)',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    bottom: 18,
+    right: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(7, 7, 9, 0.82)',
+    borderWidth: 1,
+    borderColor: 'rgba(232, 190, 75, 0.35)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     borderRadius: 999,
   },
   counterText: {

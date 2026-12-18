@@ -56,7 +56,7 @@ export default function Fleet() {
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre, marca o modelo" className="bg-card pl-9" data-testid="input-search-fleet" />
         </div>
-        <div className="flex gap-1 overflow-x-auto rounded-lg border border-border bg-card p-1">
+        <div className="flex gap-1 overflow-x-auto rounded-lg border border-amber-400/15 bg-[#100e0b]/95 backdrop-blur-xl p-1">
           {["all", ...Object.keys(CATEGORY_LABEL)].map((c) => (
             <button key={c} onClick={() => setCat(c)} data-testid={`filter-cat-${c}`} className={cn("whitespace-nowrap rounded-md px-3 py-1 text-sm transition", cat === c ? "bg-gold text-primary-foreground font-semibold" : "text-muted-foreground hover:text-foreground")}>
               {c === "all" ? "Todas" : CATEGORY_LABEL[c]}
@@ -68,7 +68,7 @@ export default function Fleet() {
       {isError ? <ErrorBox onRetry={() => refetch()} /> : isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-80 bg-muted" />)}</div>
       ) : list.length === 0 ? (
-        <div className="panel flex flex-col items-center gap-3 p-14 text-center">
+        <div className="panel panel-hair flex flex-col items-center gap-3 p-14 text-center">
           <CarFront className="h-10 w-10 text-gold/60" />
           <div className="font-display text-xl">{data?.length ? "Ningún vehículo coincide" : "Tu vitrina está vacía"}</div>
           <p className="text-sm text-muted-foreground">{data?.length ? "Prueba otra búsqueda o categoría." : "Agrega el primer vehículo con fotos y tarifa diaria."}</p>
@@ -77,9 +77,9 @@ export default function Fleet() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((v, i) => (
-            <article key={v.id} className={cn("panel rise group overflow-hidden transition hover:border-gold/30", !v.isAvailable && "opacity-70")} style={{ animationDelay: `${i * 40}ms` }} data-testid={`card-vehicle-${v.id}`}>
+            <article key={v.id} className={cn("panel panel-hair rise group overflow-hidden transition hover:-translate-y-1 hover:border-gold/35", !v.isAvailable && "opacity-70")} style={{ animationDelay: `${i * 40}ms` }} data-testid={`card-vehicle-${v.id}`}>
               <div className="relative aspect-[16/10] overflow-hidden bg-[radial-gradient(ellipse_at_center,hsl(36_10%_14%),hsl(30_8%_6%))]">
-                {v.photos[0] ? <img src={v.photos[0]} alt={v.name} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                {v.photos[0] ? <img src={v.photos[0]} alt={v.name} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
                   : <div className="grid h-full place-items-center font-display text-3xl font-bold text-muted-foreground/25">{v.brand}</div>}
                 <div className="absolute left-3 top-3 flex gap-1.5">
                   <span className="rounded-full border border-gold/40 bg-black/60 px-2.5 py-0.5 text-[11px] font-semibold text-gold backdrop-blur">{CATEGORY_LABEL[v.category]}</span>
@@ -123,19 +123,19 @@ export default function Fleet() {
       )}
 
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
-        <DialogContent className="max-h-[92dvh] max-w-3xl overflow-y-auto border-border bg-card">
+        <DialogContent className="max-h-[92dvh] max-w-3xl overflow-y-auto border-amber-400/15 bg-[#100e0b]/95 backdrop-blur-xl">
           {editing && <VehicleEditor key={editing === "new" ? "new" : editing.id} vehicle={editing === "new" ? null : editing} onDone={() => { setEditing(null); invalidate(); }} />}
         </DialogContent>
       </Dialog>
 
       <Sheet open={!!calendarFor} onOpenChange={(o) => !o && setCalendarFor(null)}>
-        <SheetContent className="w-full overflow-y-auto border-border bg-card sm:max-w-lg">
+        <SheetContent className="w-full overflow-y-auto border-amber-400/15 bg-[#100e0b]/95 backdrop-blur-xl sm:max-w-lg">
           {calendarFor && <AvailabilityPanel vehicle={calendarFor} />}
         </SheetContent>
       </Sheet>
 
       <AlertDialog open={!!deleting} onOpenChange={(o) => !o && setDeleting(null)}>
-        <AlertDialogContent className="border-border bg-card">
+        <AlertDialogContent className="border-amber-400/15 bg-[#100e0b]/95 backdrop-blur-xl">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-display">Eliminar {deleting?.name}</AlertDialogTitle>
             <AlertDialogDescription>Se quitará de la flota y de la app. Esta acción no se puede deshacer.</AlertDialogDescription>
