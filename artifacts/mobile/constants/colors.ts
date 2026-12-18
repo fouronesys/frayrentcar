@@ -31,8 +31,8 @@ const frayDarkPalette = {
   destructive: '#EF4444',
   destructiveForeground: '#FFFFFF',
   success: '#22C55E',
-  whatsapp: '#25D366',
-  whatsappForeground: '#041F0F',
+  whatsapp: '#E8BE4B',
+  whatsappForeground: '#09090B',
 
   // Hairline borders & inputs
   border: '#24242F',

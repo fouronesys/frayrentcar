@@ -203,16 +203,24 @@ export default function MyBookingsScreen() {
             );
             Linking.openURL(item.whatsappUrl).catch(() => {});
           }}
-          style={[styles.waButton, { backgroundColor: colors.whatsapp }]}
+          style={({ pressed }) => [
+            styles.waButton,
+            {
+              backgroundColor: colors.secondary,
+              borderWidth: 1,
+              borderColor: 'rgba(232, 190, 75, 0.38)',
+              opacity: pressed ? 0.85 : 1,
+            },
+          ]}
           testID={`booking-whatsapp-${item.bookingCode}`}
         >
           <Ionicons
             name="logo-whatsapp"
             size={18}
-            color={colors.whatsappForeground}
+            color={colors.primary}
           />
           <Text
-            style={[styles.waButtonText, { color: colors.whatsappForeground }]}
+            style={[styles.waButtonText, { color: colors.foreground }]}
           >
             Continuar por WhatsApp
           </Text>

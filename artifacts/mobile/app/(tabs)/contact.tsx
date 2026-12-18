@@ -108,31 +108,45 @@ export default function ContactScreen() {
           <View style={styles.actionsRow}>
             <Pressable
               onPress={openWhatsApp}
-              style={[styles.primaryCta, { backgroundColor: colors.whatsapp }]}
+              style={({ pressed }) => [
+                styles.primaryCtaWrap,
+                {
+                  opacity: pressed ? 0.88 : 1,
+                  transform: [{ scale: pressed ? 0.985 : 1 }],
+                },
+              ]}
               testID="contact-whatsapp-btn"
             >
-              <Ionicons
-                name="logo-whatsapp"
-                size={20}
-                color={colors.whatsappForeground}
-              />
-              <Text
-                style={[
-                  styles.primaryCtaText,
-                  { color: colors.whatsappForeground },
-                ]}
+              <LinearGradient
+                colors={['#F5D26B', '#D9A72E']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.primaryCta}
               >
-                WhatsApp Directo
-              </Text>
+                <Ionicons
+                  name="logo-whatsapp"
+                  size={19}
+                  color={colors.primaryForeground}
+                />
+                <Text
+                  style={[
+                    styles.primaryCtaText,
+                    { color: colors.primaryForeground },
+                  ]}
+                >
+                  WhatsApp Directo
+                </Text>
+              </LinearGradient>
             </Pressable>
 
             <Pressable
               onPress={openCall}
-              style={[
+              style={({ pressed }) => [
                 styles.secondaryCta,
                 {
                   backgroundColor: 'rgba(17, 17, 22, 0.85)',
                   borderColor: 'rgba(232, 190, 75, 0.32)',
+                  opacity: pressed ? 0.84 : 1,
                 },
               ]}
               testID="contact-call-btn"
@@ -352,13 +366,18 @@ const styles = StyleSheet.create({
     width: '100%',
     marginTop: 12,
   },
-  primaryCta: {
+  primaryCtaWrap: {
     flex: 1.4,
+    borderRadius: 14,
+    overflow: 'hidden',
+  },
+  primaryCta: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
     paddingVertical: 14,
+    paddingHorizontal: 14,
     borderRadius: 14,
   },
   primaryCtaText: {

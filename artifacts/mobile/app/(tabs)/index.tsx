@@ -137,14 +137,14 @@ export default function FleetScreen() {
             style={({ pressed }) => [
               styles.conciergePill,
               {
-                backgroundColor: 'rgba(17, 17, 22, 0.78)',
-                borderColor: 'rgba(37, 211, 102, 0.45)',
+                backgroundColor: 'rgba(17, 17, 22, 0.84)',
+                borderColor: 'rgba(232, 190, 75, 0.38)',
                 opacity: pressed ? 0.8 : 1,
               },
             ]}
             testID="header-whatsapp-btn"
           >
-            <Ionicons name="logo-whatsapp" size={16} color={colors.whatsapp} />
+            <Ionicons name="logo-whatsapp" size={16} color={colors.primary} />
             <Text style={[styles.conciergeText, { color: colors.foreground }]}>
               WhatsApp
             </Text>
@@ -152,24 +152,6 @@ export default function FleetScreen() {
         </View>
 
         <View style={styles.heroCopyBlock}>
-          <View style={styles.eyebrowRow}>
-            <View
-              style={[styles.eyebrowDot, { backgroundColor: colors.primary }]}
-            />
-            <Text style={[styles.eyebrowText, { color: colors.primary }]}>
-              SHOWROOM PRIVADO · REPÚBLICA DOMINICANA
-            </Text>
-          </View>
-          <Text style={[styles.heroHeadline, { color: colors.foreground }]}>
-            Conduce con presencia.
-          </Text>
-          <Text
-            style={[styles.heroSubtitle, { color: 'rgba(250, 250, 252, 0.76)' }]}
-          >
-            Disponibilidad real, tarifas transparentes en USD y coordinación
-            inmediata por WhatsApp.
-          </Text>
-
           <View
             style={[
               styles.telemetryStrip,
@@ -589,7 +571,7 @@ const styles = StyleSheet.create({
   },
   heroBanner: {
     width: '100%',
-    minHeight: 356,
+    minHeight: 224,
     justifyContent: 'space-between',
     position: 'relative',
     overflow: 'hidden',
@@ -639,35 +621,9 @@ const styles = StyleSheet.create({
   heroCopyBlock: {
     paddingHorizontal: 16,
     paddingBottom: 14,
-    paddingTop: 58,
+    paddingTop: 28,
     gap: 8,
     zIndex: 2,
-  },
-  eyebrowRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-  },
-  eyebrowDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  eyebrowText: {
-    fontSize: 10,
-    fontFamily: 'Inter_700Bold',
-    letterSpacing: 1.4,
-  },
-  heroHeadline: {
-    fontSize: 30,
-    fontFamily: 'Inter_700Bold',
-    letterSpacing: -0.6,
-    lineHeight: 34,
-  },
-  heroSubtitle: {
-    fontSize: 13,
-    fontFamily: 'Inter_400Regular',
-    lineHeight: 19,
   },
   telemetryStrip: {
     marginTop: 8,
