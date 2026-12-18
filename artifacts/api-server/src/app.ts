@@ -105,6 +105,7 @@ if (process.env.SERVE_STATIC === "true") {
       "/",
       express.static(pwaDistDir, {
         index: "index.html",
+        dotfiles: "allow",
         maxAge: "1y",
         setHeaders(res, filePath) {
           if (filePath.endsWith(".html") || filePath.endsWith("sw.js")) {
@@ -114,7 +115,12 @@ if (process.env.SERVE_STATIC === "true") {
       }),
     );
     app.get("/{*splat}", (req, res, next) => {
-      if (req.path.startsWith("/api/") || req.path.startsWith("/admin")) {
+      if (
+        req.path.startsWith("/api/") ||
+        req.path.startsWith("/admin") ||
+        req.path.startsWith("/assets/") ||
+        req.path.startsWith("/_expo/")
+      ) {
         next();
         return;
       }
