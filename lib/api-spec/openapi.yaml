@@ -3,13 +3,25 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Fray Rent Car API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: vehicles
+    description: Fleet vehicles and availability calendar
+  - name: bookings
+    description: Customer reservations and admin booking management
+  - name: push
+    description: Expo push notification devices and campaigns
+  - name: settings
+    description: Business identity and contact settings
+  - name: admin
+    description: Admin dashboard and session verification
+  - name: Storage
+    description: Object storage upload and serving endpoints
 paths:
   /healthz:
     get:
@@ -24,6 +36,675 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /settings:
+    get:
+      operationId: getBusinessSettings
+      tags: [settings]
+      summary: Get public business contact and brand settings
+      responses:
+        "200":
+          description: Current business settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BusinessSettings"
+
+  /admin/settings:
+    patch:
+      operationId: updateBusinessSettings
+      tags: [settings, admin]
+      summary: Update business contact and brand settings (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BusinessSettingsUpdate"
+      responses:
+        "200":
+          description: Updated business settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BusinessSettings"
+        "400":
+          description: Invalid payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /admin/me:
+    get:
+      operationId: getAdminSession
+      tags: [admin]
+      summary: Verify authenticated admin session
+      responses:
+        "200":
+          description: Authenticated admin user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSession"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /admin/dashboard:
+    get:
+      operationId: getAdminDashboard
+      tags: [admin]
+      summary: Get operational summary for admin dashboard
+      responses:
+        "200":
+          description: Dashboard summary metrics and recent bookings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminDashboardSummary"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /vehicles:
+    get:
+      operationId: listVehicles
+      tags: [vehicles]
+      summary: List fleet vehicles
+      parameters:
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: availableOnly
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: List of vehicles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Vehicle"
+    post:
+      operationId: createVehicle
+      tags: [vehicles, admin]
+      summary: Create a new vehicle (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleInput"
+      responses:
+        "201":
+          description: Created vehicle
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vehicle"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /vehicles/{id}:
+    get:
+      operationId: getVehicle
+      tags: [vehicles]
+      summary: Get a single vehicle by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Vehicle details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vehicle"
+        "404":
+          description: Vehicle not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    patch:
+      operationId: updateVehicle
+      tags: [vehicles, admin]
+      summary: Update a vehicle (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleUpdate"
+      responses:
+        "200":
+          description: Updated vehicle
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vehicle"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Vehicle not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    delete:
+      operationId: deleteVehicle
+      tags: [vehicles, admin]
+      summary: Delete a vehicle (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Vehicle deleted
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Vehicle not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /vehicles/{id}/availability:
+    get:
+      operationId: getVehicleAvailability
+      tags: [vehicles]
+      summary: Get unavailable date ranges and dates for a vehicle
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Vehicle availability calendar data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleAvailability"
+        "404":
+          description: Vehicle not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /vehicles/{id}/blocks:
+    get:
+      operationId: listVehicleBlocks
+      tags: [vehicles, admin]
+      summary: List manual date blocks for a vehicle (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of manual blocks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VehicleBlock"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    post:
+      operationId: createVehicleBlock
+      tags: [vehicles, admin]
+      summary: Create a manual date block for a vehicle (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleBlockInput"
+      responses:
+        "201":
+          description: Created date block
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleBlock"
+        "400":
+          description: Invalid date range
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Vehicle not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /vehicles/{id}/blocks/{blockId}:
+    delete:
+      operationId: deleteVehicleBlock
+      tags: [vehicles, admin]
+      summary: Delete a manual date block (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: blockId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Block deleted
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Block not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /bookings:
+    post:
+      operationId: createBooking
+      tags: [bookings]
+      summary: Create a customer booking request and build WhatsApp prefilled link
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingInput"
+      responses:
+        "201":
+          description: Booking request created with prefilled WhatsApp URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingCreateResult"
+        "400":
+          description: Invalid dates or fields
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          description: Selected dates are not available
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /bookings/lookup:
+    get:
+      operationId: lookupBookings
+      tags: [bookings]
+      summary: Look up customer bookings by phone, code, or push token
+      parameters:
+        - name: phone
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: pushToken
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Matching bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BookingWithVehicle"
+
+  /admin/bookings:
+    get:
+      operationId: listAdminBookings
+      tags: [bookings, admin]
+      summary: List all bookings with filters (admin)
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: vehicleId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of bookings with vehicle info
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BookingWithVehicle"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /admin/bookings/{id}:
+    patch:
+      operationId: updateBookingStatus
+      tags: [bookings, admin]
+      summary: Update booking status and trigger customer push notification (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingStatusUpdate"
+      responses:
+        "200":
+          description: Updated booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingWithVehicle"
+        "400":
+          description: Invalid status update
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Booking not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          description: Cannot confirm because dates overlap with another confirmed booking or block
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /push/register:
+    post:
+      operationId: registerPushDevice
+      tags: [push]
+      summary: Register or update an Expo push notification device token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PushRegisterInput"
+      responses:
+        "200":
+          description: Device registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PushDevice"
+        "400":
+          description: Invalid token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /admin/push/broadcast:
+    post:
+      operationId: sendPushBroadcast
+      tags: [push, admin]
+      summary: Send a promotional or announcement push notification to all registered devices (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PushBroadcastInput"
+      responses:
+        "201":
+          description: Push notification campaign sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PushNotificationRecord"
+        "400":
+          description: Invalid payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /admin/push/history:
+    get:
+      operationId: listPushHistory
+      tags: [push, admin]
+      summary: List push notification history and subscriber count (admin)
+      responses:
+        "200":
+          description: Push history and active device count
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PushHistoryResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /storage/uploads/request-url:
+    post:
+      tags: [Storage]
+      operationId: requestUploadUrl
+      summary: Request a presigned URL for file upload (admin)
+      description: |
+        Returns a presigned GCS URL for direct upload. The client sends JSON
+        metadata here, then uploads the file directly to the returned URL.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadUrlRequest"
+      responses:
+        "200":
+          description: Presigned upload URL generated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadUrlResponse"
+        "400":
+          description: Missing or invalid required fields.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Unauthorized.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "500":
+          description: Failed to generate upload URL.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /storage/public-objects/{filePath}:
+    get:
+      tags: [Storage]
+      operationId: getPublicObject
+      summary: Serve a public asset from PUBLIC_OBJECT_SEARCH_PATHS
+      parameters:
+        - name: filePath
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Object content streamed with correct Content-Type.
+          content:
+            "*/*":
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: File not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /storage/objects/{objectPath}:
+    get:
+      tags: [Storage]
+      operationId: getStorageObject
+      summary: Serve an uploaded fleet or brand image from storage
+      parameters:
+        - name: objectPath
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Object content streamed with correct Content-Type.
+          content:
+            "*/*":
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Object not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +715,682 @@ components:
       required:
         - status
 
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    AdminSession:
+      type: object
+      required: [userId, authenticated]
+      properties:
+        userId:
+          type: string
+        authenticated:
+          type: boolean
+
+    Vehicle:
+      type: object
+      required:
+        - id
+        - name
+        - brand
+        - model
+        - year
+        - category
+        - transmission
+        - fuelType
+        - seats
+        - doors
+        - hasAc
+        - pricePerDayUsd
+        - description
+        - features
+        - photos
+        - isAvailable
+        - isFeatured
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        brand:
+          type: string
+        model:
+          type: string
+        year:
+          type: integer
+        category:
+          type: string
+          enum: [suv, sedan, economico, lujo, pickup, van]
+        transmission:
+          type: string
+          enum: [automatica, manual]
+        fuelType:
+          type: string
+          enum: [gasolina, diesel, hibrido, electrico]
+        seats:
+          type: integer
+        doors:
+          type: integer
+        hasAc:
+          type: boolean
+        pricePerDayUsd:
+          type: number
+        depositUsd:
+          type: ["number", "null"]
+        description:
+          type: string
+        features:
+          type: array
+          items:
+            type: string
+        photos:
+          type: array
+          items:
+            type: string
+        isAvailable:
+          type: boolean
+        isFeatured:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    VehicleInput:
+      type: object
+      required:
+        - name
+        - brand
+        - model
+        - year
+        - category
+        - transmission
+        - fuelType
+        - pricePerDayUsd
+      properties:
+        name:
+          type: string
+          minLength: 1
+        brand:
+          type: string
+          minLength: 1
+        model:
+          type: string
+          minLength: 1
+        year:
+          type: integer
+          minimum: 1995
+          maximum: 2035
+        category:
+          type: string
+          enum: [suv, sedan, economico, lujo, pickup, van]
+        transmission:
+          type: string
+          enum: [automatica, manual]
+        fuelType:
+          type: string
+          enum: [gasolina, diesel, hibrido, electrico]
+        seats:
+          type: integer
+          minimum: 2
+          maximum: 15
+        doors:
+          type: integer
+          minimum: 2
+          maximum: 6
+        hasAc:
+          type: boolean
+        pricePerDayUsd:
+          type: number
+          minimum: 1
+        depositUsd:
+          type: ["number", "null"]
+        description:
+          type: string
+        features:
+          type: array
+          items:
+            type: string
+        photos:
+          type: array
+          items:
+            type: string
+        isAvailable:
+          type: boolean
+        isFeatured:
+          type: boolean
+
+    VehicleUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        brand:
+          type: string
+          minLength: 1
+        model:
+          type: string
+          minLength: 1
+        year:
+          type: integer
+          minimum: 1995
+          maximum: 2035
+        category:
+          type: string
+          enum: [suv, sedan, economico, lujo, pickup, van]
+        transmission:
+          type: string
+          enum: [automatica, manual]
+        fuelType:
+          type: string
+          enum: [gasolina, diesel, hibrido, electrico]
+        seats:
+          type: integer
+          minimum: 2
+          maximum: 15
+        doors:
+          type: integer
+          minimum: 2
+          maximum: 6
+        hasAc:
+          type: boolean
+        pricePerDayUsd:
+          type: number
+          minimum: 1
+        depositUsd:
+          type: ["number", "null"]
+        description:
+          type: string
+        features:
+          type: array
+          items:
+            type: string
+        photos:
+          type: array
+          items:
+            type: string
+        isAvailable:
+          type: boolean
+        isFeatured:
+          type: boolean
+
+    DateRangeItem:
+      type: object
+      required: [startDate, endDate, source]
+      properties:
+        startDate:
+          type: string
+        endDate:
+          type: string
+        source:
+          type: string
+          enum: [booking, manual_block]
+        reason:
+          type: ["string", "null"]
+
+    VehicleAvailability:
+      type: object
+      required: [vehicleId, isAvailable, unavailableRanges, unavailableDates]
+      properties:
+        vehicleId:
+          type: integer
+        isAvailable:
+          type: boolean
+        unavailableRanges:
+          type: array
+          items:
+            $ref: "#/components/schemas/DateRangeItem"
+        unavailableDates:
+          type: array
+          items:
+            type: string
+
+    VehicleBlock:
+      type: object
+      required: [id, vehicleId, startDate, endDate, reason, createdAt]
+      properties:
+        id:
+          type: integer
+        vehicleId:
+          type: integer
+        startDate:
+          type: string
+        endDate:
+          type: string
+        reason:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    VehicleBlockInput:
+      type: object
+      required: [startDate, endDate]
+      properties:
+        startDate:
+          type: string
+        endDate:
+          type: string
+        reason:
+          type: string
+
+    Booking:
+      type: object
+      required:
+        - id
+        - bookingCode
+        - vehicleId
+        - customerName
+        - customerPhone
+        - startDate
+        - endDate
+        - totalDays
+        - pricePerDayUsd
+        - totalUsd
+        - pickupLocation
+        - notes
+        - status
+        - adminNotes
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+        bookingCode:
+          type: string
+        vehicleId:
+          type: integer
+        customerName:
+          type: string
+        customerPhone:
+          type: string
+        customerEmail:
+          type: ["string", "null"]
+        startDate:
+          type: string
+        endDate:
+          type: string
+        totalDays:
+          type: integer
+        pricePerDayUsd:
+          type: number
+        totalUsd:
+          type: number
+        pickupLocation:
+          type: string
+        notes:
+          type: string
+        status:
+          type: string
+          enum: [pending, confirmed, active, completed, cancelled]
+        adminNotes:
+          type: string
+        pushToken:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    BookingWithVehicle:
+      type: object
+      required:
+        - id
+        - bookingCode
+        - vehicleId
+        - vehicleName
+        - vehiclePhoto
+        - customerName
+        - customerPhone
+        - startDate
+        - endDate
+        - totalDays
+        - pricePerDayUsd
+        - totalUsd
+        - pickupLocation
+        - notes
+        - status
+        - adminNotes
+        - whatsappUrl
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+        bookingCode:
+          type: string
+        vehicleId:
+          type: integer
+        vehicleName:
+          type: string
+        vehiclePhoto:
+          type: ["string", "null"]
+        customerName:
+          type: string
+        customerPhone:
+          type: string
+        customerEmail:
+          type: ["string", "null"]
+        startDate:
+          type: string
+        endDate:
+          type: string
+        totalDays:
+          type: integer
+        pricePerDayUsd:
+          type: number
+        totalUsd:
+          type: number
+        pickupLocation:
+          type: string
+        notes:
+          type: string
+        status:
+          type: string
+          enum: [pending, confirmed, active, completed, cancelled]
+        adminNotes:
+          type: string
+        pushToken:
+          type: ["string", "null"]
+        whatsappUrl:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    BookingInput:
+      type: object
+      required:
+        - vehicleId
+        - customerName
+        - customerPhone
+        - startDate
+        - endDate
+        - pickupLocation
+      properties:
+        vehicleId:
+          type: integer
+        customerName:
+          type: string
+          minLength: 2
+        customerPhone:
+          type: string
+          minLength: 7
+        customerEmail:
+          type: ["string", "null"]
+        startDate:
+          type: string
+        endDate:
+          type: string
+        pickupLocation:
+          type: string
+          minLength: 2
+        notes:
+          type: string
+        pushToken:
+          type: ["string", "null"]
+
+    BookingCreateResult:
+      type: object
+      required: [booking, whatsappUrl, whatsappMessage]
+      properties:
+        booking:
+          $ref: "#/components/schemas/BookingWithVehicle"
+        whatsappUrl:
+          type: string
+        whatsappMessage:
+          type: string
+
+    BookingStatusUpdate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [pending, confirmed, active, completed, cancelled]
+        adminNotes:
+          type: string
+        notifyCustomer:
+          type: boolean
+
+    PushDevice:
+      type: object
+      required: [id, expoPushToken, platform, isActive, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        expoPushToken:
+          type: string
+        platform:
+          type: string
+          enum: [ios, android, web]
+        customerPhone:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    PushRegisterInput:
+      type: object
+      required: [expoPushToken, platform]
+      properties:
+        expoPushToken:
+          type: string
+          minLength: 5
+        platform:
+          type: string
+          enum: [ios, android, web]
+        customerPhone:
+          type: ["string", "null"]
+
+    PushBroadcastInput:
+      type: object
+      required: [title, body]
+      properties:
+        title:
+          type: string
+          minLength: 2
+          maxLength: 100
+        body:
+          type: string
+          minLength: 2
+          maxLength: 300
+        type:
+          type: string
+          enum: [promo, announcement]
+
+    PushNotificationRecord:
+      type: object
+      required:
+        - id
+        - title
+        - body
+        - type
+        - recipientCount
+        - successCount
+        - failureCount
+        - createdAt
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        body:
+          type: string
+        type:
+          type: string
+          enum: [booking_update, promo, announcement]
+        bookingId:
+          type: ["integer", "null"]
+        recipientCount:
+          type: integer
+        successCount:
+          type: integer
+        failureCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+
+    PushHistoryResponse:
+      type: object
+      required: [activeDevicesCount, notifications]
+      properties:
+        activeDevicesCount:
+          type: integer
+        notifications:
+          type: array
+          items:
+            $ref: "#/components/schemas/PushNotificationRecord"
+
+    BusinessSettings:
+      type: object
+      required:
+        - id
+        - businessName
+        - tagline
+        - whatsappNumber
+        - phoneNumber
+        - instagramHandle
+        - instagramUrl
+        - address
+        - businessHours
+        - pickupLocations
+        - whatsappTemplate
+        - updatedAt
+      properties:
+        id:
+          type: integer
+        businessName:
+          type: string
+        tagline:
+          type: string
+        whatsappNumber:
+          type: string
+        phoneNumber:
+          type: string
+        instagramHandle:
+          type: string
+        instagramUrl:
+          type: string
+        address:
+          type: string
+        businessHours:
+          type: string
+        pickupLocations:
+          type: array
+          items:
+            type: string
+        logoUrl:
+          type: ["string", "null"]
+        whatsappTemplate:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+
+    BusinessSettingsUpdate:
+      type: object
+      properties:
+        businessName:
+          type: string
+          minLength: 1
+        tagline:
+          type: string
+        whatsappNumber:
+          type: string
+          minLength: 7
+        phoneNumber:
+          type: string
+        instagramHandle:
+          type: string
+        instagramUrl:
+          type: string
+        address:
+          type: string
+        businessHours:
+          type: string
+        pickupLocations:
+          type: array
+          items:
+            type: string
+        logoUrl:
+          type: ["string", "null"]
+        whatsappTemplate:
+          type: string
+
+    AdminDashboardSummary:
+      type: object
+      required:
+        - totalVehicles
+        - availableVehicles
+        - pendingBookings
+        - confirmedBookings
+        - activeRentals
+        - estimatedRevenueUsd
+        - activePushDevices
+        - recentBookings
+      properties:
+        totalVehicles:
+          type: integer
+        availableVehicles:
+          type: integer
+        pendingBookings:
+          type: integer
+        confirmedBookings:
+          type: integer
+        activeRentals:
+          type: integer
+        estimatedRevenueUsd:
+          type: number
+        activePushDevices:
+          type: integer
+        recentBookings:
+          type: array
+          items:
+            $ref: "#/components/schemas/BookingWithVehicle"
+
+    UploadUrlRequest:
+      type: object
+      required: [name, size, contentType]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        size:
+          type: integer
+          minimum: 1
+        contentType:
+          type: string
+          minLength: 1
+
+    UploadUrlResponse:
+      type: object
+      required: [uploadURL, objectPath]
+      properties:
+        uploadURL:
+          type: string
+          format: uri
+        objectPath:
+          type: string
+        metadata:
+          $ref: "#/components/schemas/UploadUrlRequest"
