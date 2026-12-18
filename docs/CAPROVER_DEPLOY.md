@@ -9,14 +9,12 @@ Esta guía explica cómo desplegar **Fray Rent Car** como una sola aplicación u
 
 ---
 
-## 1. Crear PostgreSQL en CapRover
+## 1. Base de Datos PostgreSQL (Neon DB o CapRover)
 
-1. En el panel de CapRover, ve a **One-Click Apps/Databases** y busca **PostgreSQL**.
-2. Nombra la app, por ejemplo `fray-db`, y define una contraseña segura.
-3. Una vez creada, arma tu cadena de conexión interna de Docker en CapRover:
-   ```text
-   postgresql://postgres:TU_CONTRASENA@srv-captain--fray-db:5432/postgres
-   ```
+- **Con Neon DB (recomendado):** Crea un proyecto en [neon.tech](https://neon.tech) y copia la cadena de conexión **Connection string** (empieza por `postgresql://...?sslmode=require`).
+- **Con PostgreSQL en CapRover:** En **One-Click Apps/Databases** instala **PostgreSQL** (`fray-db`) y usa `postgresql://postgres:TU_CONTRASENA@srv-captain--fray-db:5432/postgres`.
+
+> Las tablas se crean y sincronizan **automáticamente** al arrancar el contenedor (`drizzle-kit push --force`), sin necesidad de ejecutar comandos manuales por SSH.
 
 ---
 
@@ -77,14 +75,9 @@ caprover deploy -a fray-rentcar
 
 ---
 
-## 6. Crear las Tablas en PostgreSQL (solo la primera vez)
+## 6. Sincronización automática de tablas
 
-Una vez que el contenedor `fray-rentcar` esté corriendo, ejecuta la sincronización del esquema Drizzle dentro del contenedor desde tu servidor VPS:
-
-```bash
-docker exec -it $(docker ps -qf "name=srv-captain--fray-rentcar") \
-  pnpm --filter @workspace/db run push
-```
+Al arrancar el contenedor en CapRover, se ejecuta automáticamente `pnpm --filter @workspace/db run push-force` contra tu `DATABASE_URL` (Neon DB o PostgreSQL local) antes de levantar el servidor, creando todas las tablas necesarias en el primer despliegue.
 
 ---
 

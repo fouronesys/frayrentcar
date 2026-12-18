@@ -85,4 +85,4 @@ RUN mkdir -p /data/uploads
 
 EXPOSE 80
 
-CMD ["node", "--enable-source-maps", "artifacts/api-server/dist/index.mjs"]
+CMD ["sh", "-c", "pnpm --filter @workspace/db run push-force && exec node --enable-source-maps artifacts/api-server/dist/index.mjs"]
