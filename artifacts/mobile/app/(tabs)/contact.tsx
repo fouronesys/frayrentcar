@@ -26,19 +26,22 @@ export default function ContactScreen() {
 
   const topPadding = Platform.OS === 'web' ? 67 : insets.top + 14;
 
-  const whatsappDigits = (settings?.whatsappNumber ?? '18090000000').replace(
+  const whatsappDigits = (settings?.whatsappNumber ?? '18098848355').replace(
     /\D/g,
     '',
   );
-  const phoneDisplay = settings?.phoneNumber ?? '+1 (809) 000-0000';
+  const phoneDisplay = settings?.phoneNumber ?? '+1 (809) 884-8355';
   const instagramHandle = settings?.instagramHandle ?? 'fray_rentcar';
   const instagramUrl =
     settings?.instagramUrl ?? `https://www.instagram.com/${instagramHandle}`;
+  const mapsUrl = 'https://share.google/mFVPeSHI1ImKOlbyB';
   const locations = settings?.pickupLocations ?? [
     'Oficina Fray Rent Car',
     'Aeropuerto Las Américas (SDQ)',
     'Aeropuerto Punta Cana (PUJ)',
     'Aeropuerto Internacional del Cibao (STI)',
+    'Aeropuerto Puerto Plata (POP)',
+    'Aeropuerto La Romana (LRM)',
     'Entrega a domicilio',
   ];
 
@@ -61,6 +64,11 @@ export default function ContactScreen() {
   const openInstagram = () => {
     Haptics.selectionAsync().catch(() => {});
     Linking.openURL(instagramUrl).catch(() => {});
+  };
+
+  const openLocationMap = () => {
+    Haptics.selectionAsync().catch(() => {});
+    Linking.openURL(mapsUrl).catch(() => {});
   };
 
   return (
@@ -191,7 +199,7 @@ export default function ContactScreen() {
             </View>
           </View>
 
-          <View style={styles.infoRow}>
+          <Pressable onPress={openLocationMap} style={styles.infoRow} testID="contact-location-btn">
             <View
               style={[styles.iconCircle, { backgroundColor: colors.accent }]}
             >
@@ -201,13 +209,14 @@ export default function ContactScreen() {
               <Text
                 style={[styles.infoLabel, { color: colors.mutedForeground }]}
               >
-                Ubicación
+                Ubicación · Tocar para ver en Google Maps
               </Text>
               <Text style={[styles.infoValue, { color: colors.foreground }]}>
-                {settings?.address ?? 'República Dominicana'}
+                {settings?.address ?? 'República Dominicana · Entrega en todos los aeropuertos'}
               </Text>
             </View>
-          </View>
+            <Feather name="external-link" size={15} color={colors.primary} />
+          </Pressable>
 
           <Pressable
             onPress={openInstagram}

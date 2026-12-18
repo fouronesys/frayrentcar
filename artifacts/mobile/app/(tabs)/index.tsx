@@ -83,7 +83,7 @@ export default function FleetScreen() {
 
   const handleQuickWhatsApp = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    const digits = (settings?.whatsappNumber ?? '18090000000').replace(
+    const digits = (settings?.whatsappNumber ?? '18098848355').replace(
       /\D/g,
       '',
     );
