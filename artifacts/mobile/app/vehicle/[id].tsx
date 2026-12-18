@@ -2,14 +2,16 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Dimensions,
   FlatList,
   Linking,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   Platform,
   Pressable,
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -30,8 +32,6 @@ import { useColors } from '@/hooks/useColors';
 import { useAppContext } from '@/context/AppContext';
 import { formatShortDate, formatUsd, resolveApiMediaUrl } from '@/lib/media';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-
 function calculateDays(startDate: string, endDate: string): number {
   const [sy, sm, sd] = startDate.split('-').map(Number);
   const [ey, em, ed] = endDate.split('-').map(Number);
@@ -47,6 +47,7 @@ export default function VehicleDetailScreen() {
   const router = useRouter();
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { width: galleryWidth } = useWindowDimensions();
 
   const {
     customerName: savedName,
@@ -199,18 +200,41 @@ export default function VehicleDetailScreen() {
             data={photos}
             horizontal
             pagingEnabled
+            snapToInterval={galleryWidth}
+            decelerationRate="fast"
             showsHorizontalScrollIndicator={false}
+            scrollEventThrottle={16}
             keyExtractor={(uri, idx) => `${uri}-${idx}`}
-            onMomentumScrollEnd={(e) => {
-              const idx = Math.round(
-                e.nativeEvent.contentOffset.x / SCREEN_WIDTH,
+            onScroll={(e: NativeSyntheticEvent<NativeScrollEvent>) => {
+              const pageWidth =
+                e.nativeEvent.layoutMeasurement?.width || galleryWidth;
+              if (!pageWidth) return;
+              const rawIdx = Math.round(
+                e.nativeEvent.contentOffset.x / pageWidth,
               );
-              setActivePhotoIndex(idx);
+              const clamped = Math.max(
+                0,
+                Math.min(photos.length - 1, rawIdx),
+              );
+              if (clamped !== activePhotoIndex) {
+                setActivePhotoIndex(clamped);
+              }
+            }}
+            onMomentumScrollEnd={(e: NativeSyntheticEvent<NativeScrollEvent>) => {
+              const pageWidth =
+                e.nativeEvent.layoutMeasurement?.width || galleryWidth;
+              if (!pageWidth) return;
+              const rawIdx = Math.round(
+                e.nativeEvent.contentOffset.x / pageWidth,
+              );
+              setActivePhotoIndex(
+                Math.max(0, Math.min(photos.length - 1, rawIdx)),
+              );
             }}
             renderItem={({ item }) => (
               <Image
                 source={{ uri: item }}
-                style={{ width: SCREEN_WIDTH, height: 340 }}
+                style={{ width: galleryWidth, height: 340 }}
                 contentFit="cover"
               />
             )}
