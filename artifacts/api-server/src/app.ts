@@ -12,6 +12,7 @@ import router from "./routes";
 import { logger } from "./lib/logger";
 
 const app: Express = express();
+app.set("etag", false);
 
 app.use(
   pinoHttp({
@@ -47,6 +48,15 @@ app.use(
     ),
   })),
 );
+
+app.use("/api", (req, res, next) => {
+  if (!req.path.startsWith("/storage/objects") && !req.path.startsWith("/storage/public-objects")) {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    res.setHeader("Pragma", "no-cache");
+    res.setHeader("Expires", "0");
+  }
+  next();
+});
 
 app.use("/api", router);
 

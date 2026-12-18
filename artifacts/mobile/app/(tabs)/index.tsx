@@ -48,12 +48,18 @@ export default function FleetScreen() {
 
   const { data: settings } = useGetBusinessSettings();
   const {
-    data: vehicles = [],
+    data: vehiclesData,
     isLoading,
     isError,
+    error,
     refetch,
     isRefetching,
-  } = useListVehicles({ availableOnly: false });
+  } = useListVehicles();
+
+  const vehicles = useMemo(
+    () => (Array.isArray(vehiclesData) ? vehiclesData : []),
+    [vehiclesData],
+  );
 
   const filteredVehicles = useMemo(() => {
     return vehicles.filter((v) => {
@@ -519,6 +525,11 @@ export default function FleetScreen() {
           <Text style={[styles.stateTitle, { color: colors.foreground }]}>
             No pudimos cargar la flota
           </Text>
+          {error instanceof Error ? (
+            <Text style={[styles.stateText, { color: colors.mutedForeground }]}>
+              {error.message}
+            </Text>
+          ) : null}
           <Pressable
             onPress={() => refetch()}
             style={[styles.retryBtn, { backgroundColor: colors.primary }]}
