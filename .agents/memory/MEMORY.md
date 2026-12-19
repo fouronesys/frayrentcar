@@ -1,0 +1,1 @@
+- [Vite React Query dedupe](vite-react-query-dedupe.md) — dedupe `@tanstack/react-query` in Vite configs so pnpm React 19.1/19.3 peer splits don't create two `QueryClientContext` instances.
