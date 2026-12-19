@@ -1,0 +1,12 @@
+node_modules/
+**/node_modules/
+.git/
+attached_assets/
+artifacts/admin-panel/dist/
+artifacts/api-server/dist/
+artifacts/mobile/dist/
+artifacts/mobile/.expo/
+artifacts/mockup-sandbox/
+.local/
+.agents/
+*.log
