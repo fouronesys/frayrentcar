@@ -1,14 +1,51 @@
 import { Link } from "wouter";
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { ArrowUpRight, CarFront, Clock3, KeyRound, DollarSign, Smartphone } from "lucide-react";
 import { useGetAdminDashboard } from "@workspace/api-client-react";
 import { Shell, StatusPill, ErrorBox } from "@/components/shell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usd, fmtDate, STATUS_META } from "@/lib/fray";
 
+function DonutRing({ segments, total }: { segments: { name: string; value: number; c: string }[]; total: number }) {
+  const r = 64;
+  const cx = 88;
+  const cy = 88;
+  const circ = 2 * Math.PI * r;
+  let offset = 0;
+
+  return (
+    <svg viewBox="0 0 176 176" className="h-44 w-44 -rotate-90" role="img" aria-label="Distribución de reservas">
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke="#2a251e" strokeWidth="22" />
+      {total > 0 &&
+        segments
+          .filter((s) => s.value > 0)
+          .map((s) => {
+            const len = (s.value / total) * circ;
+            const dash = Math.max(len - 3, 0);
+            const cur = offset;
+            offset += len;
+            return (
+              <circle
+                key={s.name}
+                cx={cx}
+                cy={cy}
+                r={r}
+                fill="none"
+                stroke={s.c}
+                strokeWidth="22"
+                strokeDasharray={`${dash} ${circ - dash}`}
+                strokeDashoffset={-cur}
+                strokeLinecap="butt"
+              />
+            );
+          })}
+    </svg>
+  );
+}
+
 export default function Dashboard() {
   const { data, isLoading, isError, refetch } = useGetAdminDashboard();
   const today = fmtDate(new Date().toISOString(), "EEEE d 'de' MMMM");
+  const recentBookings = Array.isArray(data?.recentBookings) ? data.recentBookings : [];
 
   return (
     <Shell title="Resumen operativo" kicker={today}>
@@ -23,16 +60,16 @@ export default function Dashboard() {
               <div className="mt-3 font-mono text-5xl font-semibold tracking-tight gold-text" data-testid="text-revenue">{usd(data.estimatedRevenueUsd)}</div>
               <p className="mt-2 text-sm text-muted-foreground">Reservas confirmadas, en curso y completadas, en USD.</p>
               <div className="mt-6 grid grid-cols-3 gap-4 border-t border-border pt-4">
-                <Mini label="Confirmadas" value={data.confirmedBookings} />
-                <Mini label="En curso" value={data.activeRentals} />
-                <Mini label="Pendientes" value={data.pendingBookings} accent />
+                <Mini label="Confirmadas" value={data.confirmedBookings ?? 0} />
+                <Mini label="En curso" value={data.activeRentals ?? 0} />
+                <Mini label="Pendientes" value={data.pendingBookings ?? 0} accent />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
-              <Stat icon={Clock3} label="Por confirmar" value={data.pendingBookings} href="/bookings" accent={data.pendingBookings > 0} />
-              <Stat icon={CarFront} label="Disponibles" value={`${data.availableVehicles}/${data.totalVehicles}`} href="/fleet" />
-              <Stat icon={KeyRound} label="Alquileres activos" value={data.activeRentals} href="/bookings" />
-              <Stat icon={Smartphone} label="Dispositivos push" value={data.activePushDevices} href="/push" />
+              <Stat icon={Clock3} label="Por confirmar" value={data.pendingBookings ?? 0} href="/bookings" accent={(data.pendingBookings ?? 0) > 0} />
+              <Stat icon={CarFront} label="Disponibles" value={`${data.availableVehicles ?? 0}/${data.totalVehicles ?? 0}`} href="/fleet" />
+              <Stat icon={KeyRound} label="Alquileres activos" value={data.activeRentals ?? 0} href="/bookings" />
+              <Stat icon={Smartphone} label="Dispositivos push" value={data.activePushDevices ?? 0} href="/push" />
             </div>
           </div>
 
@@ -41,21 +78,16 @@ export default function Dashboard() {
             <div className="tick">Distribución de reservas</div>
             {(() => {
               const pts = [
-                { name: "Pendientes", value: data.pendingBookings, c: "#e3a24f" },
-                { name: "Confirmadas", value: data.confirmedBookings, c: "#d6b26a" },
-                { name: "En curso", value: data.activeRentals, c: "#5cbf8f" },
-                { name: "Flota libre", value: data.availableVehicles, c: "#7f97a6" },
+                { name: "Pendientes", value: data.pendingBookings ?? 0, c: "#e3a24f" },
+                { name: "Confirmadas", value: data.confirmedBookings ?? 0, c: "#d6b26a" },
+                { name: "En curso", value: data.activeRentals ?? 0, c: "#5cbf8f" },
+                { name: "Flota libre", value: data.availableVehicles ?? 0, c: "#7f97a6" },
               ];
               const total = pts.reduce((a, b) => a + b.value, 0);
               return (
                 <div className="mt-2 flex items-center gap-4">
                   <div className="relative h-44 w-44 shrink-0">
-                    <ResponsiveContainer><PieChart>
-                      <Pie data={total ? pts : [{ name: "Sin datos", value: 1, c: "#2a251e" }]} dataKey="value" innerRadius={52} outerRadius={78} paddingAngle={3} stroke="none">
-                        {(total ? pts : [{ c: "#2a251e" }]).map((p, i) => <Cell key={i} fill={p.c} />)}
-                      </Pie>
-                      <Tooltip contentStyle={{ background: "#15130f", border: "1px solid #3a3125", borderRadius: 8, fontSize: 12 }} itemStyle={{ color: "#f4efe6" }} />
-                    </PieChart></ResponsiveContainer>
+                    <DonutRing segments={pts} total={total} />
                     <div className="pointer-events-none absolute inset-0 grid place-items-center text-center"><div><div className="font-mono text-2xl">{total}</div><div className="tick !text-[8px]">total</div></div></div>
                   </div>
                   <ul className="space-y-2 text-xs">
@@ -70,11 +102,11 @@ export default function Dashboard() {
               <h2 className="font-display text-lg font-bold">Reservas recientes</h2>
               <Link href="/bookings" className="flex items-center gap-1 text-xs font-semibold text-gold hover:underline" data-testid="link-all-bookings">Ver bandeja <ArrowUpRight className="h-3.5 w-3.5" /></Link>
             </div>
-            {data.recentBookings.length === 0 ? (
+            {recentBookings.length === 0 ? (
               <div className="p-10 text-center text-sm text-muted-foreground">Aún no llegan reservas. Cuando un cliente reserve desde la app, aparecerá aquí.</div>
             ) : (
               <div className="divide-y divide-border">
-                {data.recentBookings.map((b) => (
+                {recentBookings.map((b) => (
                   <Link key={b.id} href="/bookings" className="grid grid-cols-[1fr_auto] items-center gap-3 px-5 py-3.5 transition hover:bg-muted/50 md:grid-cols-[120px_1.4fr_1fr_90px_auto]" data-testid={`row-recent-${b.id}`}>
                     <span className="hidden w-fit rounded-full border border-amber-400/25 bg-amber-400/5 px-2 py-0.5 font-mono text-[11px] text-gold md:block">{b.bookingCode}</span>
                     <div className="flex min-w-0 items-center gap-3">

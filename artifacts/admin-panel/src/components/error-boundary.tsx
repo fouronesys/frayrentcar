@@ -37,27 +37,25 @@ function toError(value: unknown): Error {
 
 function DefaultFallback({ error, resetError }: ErrorFallbackProps) {
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-gray-50 p-6">
-      <div className="max-w-lg w-full text-center">
-        <h1 className="text-xl font-semibold text-gray-900">
-          Something went wrong
+    <div className="min-h-screen w-full flex items-center justify-center bg-[#0b0b0d] p-6 text-[#f4efe6]">
+      <div className="max-w-lg w-full rounded-2xl border border-[#d6b26a]/25 bg-[#15130f] p-6 text-center shadow-2xl">
+        <h1 className="text-xl font-semibold text-[#f4efe6]">
+          Algo salió mal en esta pantalla
         </h1>
-        <p className="mt-2 text-sm text-gray-600">
-          This part of the app hit an error. The rest of the app is still
-          running.
+        <p className="mt-2 text-sm text-[#a29a8c]">
+          Ocurrió un error al cargar esta vista. Puedes reintentar o volver al inicio.
         </p>
-        {/* Dev only: messages can carry API responses and other internals. */}
-        {import.meta.env.DEV ? (
-          <pre className="mt-4 overflow-x-auto rounded bg-gray-100 p-3 text-left text-xs text-gray-800">
-            {error.message || String(error)}
+        {error?.message ? (
+          <pre className="mt-4 overflow-x-auto rounded-lg border border-white/10 bg-black/40 p-3 text-left text-xs text-[#e3c27f] whitespace-pre-wrap break-words">
+            {error.message}
           </pre>
         ) : null}
         <button
           type="button"
           onClick={resetError}
-          className="mt-4 rounded bg-gray-900 px-4 py-2 text-sm text-white hover:bg-gray-700"
+          className="mt-5 rounded-md bg-gradient-to-b from-[#e3c27f] to-[#a8803f] px-5 py-2 text-sm font-bold text-[#110f0c]"
         >
-          Try again
+          Reintentar
         </button>
       </div>
     </div>
