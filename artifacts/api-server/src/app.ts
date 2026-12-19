@@ -88,7 +88,7 @@ if (process.env.SERVE_STATIC === "true") {
         index: "index.html",
         maxAge: "1y",
         setHeaders(res, filePath) {
-          if (filePath.endsWith(".html")) {
+          if (filePath.endsWith(".html") || filePath.includes("favicon")) {
             res.setHeader("Cache-Control", "no-cache");
           }
         },
@@ -108,7 +108,11 @@ if (process.env.SERVE_STATIC === "true") {
         dotfiles: "allow",
         maxAge: "1y",
         setHeaders(res, filePath) {
-          if (filePath.endsWith(".html") || filePath.endsWith("sw.js")) {
+          if (
+            filePath.endsWith(".html") ||
+            filePath.endsWith("sw.js") ||
+            filePath.includes("favicon")
+          ) {
             res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
           }
         },
