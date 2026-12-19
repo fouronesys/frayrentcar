@@ -1,7 +1,8 @@
-const CACHE_NAME = 'fray-rentcar-pwa-v2';
+const CACHE_NAME = 'fray-rentcar-pwa-v3';
 const APP_SHELL_URLS = [
   '/',
   '/manifest.json',
+  '/favicon.svg',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/apple-touch-icon.png',

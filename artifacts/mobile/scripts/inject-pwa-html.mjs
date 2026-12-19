@@ -21,7 +21,9 @@ const pwaHeadTags = `
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Fray Rent Car" />
   <link rel="manifest" href="/manifest.json" />
-  <link rel="icon" type="image/png" href="/icons/favicon.png" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon.png" />
+  <link rel="shortcut icon" href="/icons/favicon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
   <style id="fray-pwa-theme">html, body, #root { background-color: #070709; color: #FAFAFC; }</style>
 `;
@@ -35,6 +37,8 @@ const swRegisterScript = `
     }
   </script>
 `;
+
+html = html.replace(/<link rel="icon" href="\/favicon\.ico"\s*\/?>/g, '');
 
 if (!html.includes('rel="manifest"')) {
   html = html.replace('</head>', `${pwaHeadTags}</head>`);
