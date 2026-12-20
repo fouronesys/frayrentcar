@@ -22,6 +22,7 @@ import {
 import { requireAdminAuth } from "../middlewares/auth";
 import { hasDateConflict } from "../lib/availability";
 import { calculateRentalDays, isValidDateString } from "../lib/dates";
+import { calculateRentalQuote } from "../lib/pricing";
 import { getOrCreateBusinessSettings } from "../lib/settings";
 import {
   buildBookingWhatsAppMessage,
@@ -154,8 +155,22 @@ router.post("/bookings", async (req, res): Promise<void> => {
     return;
   }
 
+  const settings = await getOrCreateBusinessSettings();
+  const minRentalDays = settings.minRentalDays ?? 4;
   const totalDays = calculateRentalDays(data.startDate, data.endDate);
-  const totalUsd = Number((totalDays * vehicle.pricePerDayUsd).toFixed(2));
+  if (totalDays < minRentalDays) {
+    res.status(400).json({
+      error: `La reserva mínima es de ${minRentalDays} días. Por favor selecciona al menos ${minRentalDays} días.`,
+    });
+    return;
+  }
+
+  const quote = calculateRentalQuote(
+    vehicle.pricePerDayUsd,
+    totalDays,
+    vehicle.pricingTiers,
+    settings.defaultPricingTiers,
+  );
   const bookingCode = generateBookingCode();
 
   const [created] = await db
@@ -169,8 +184,8 @@ router.post("/bookings", async (req, res): Promise<void> => {
       startDate: data.startDate,
       endDate: data.endDate,
       totalDays,
-      pricePerDayUsd: vehicle.pricePerDayUsd,
-      totalUsd,
+      pricePerDayUsd: quote.effectiveDailyUsd,
+      totalUsd: quote.totalUsd,
       pickupLocation: data.pickupLocation.trim(),
       notes: data.notes?.trim() ?? "",
       status: "pending",
@@ -179,7 +194,6 @@ router.post("/bookings", async (req, res): Promise<void> => {
     })
     .returning();
 
-  const settings = await getOrCreateBusinessSettings();
   const whatsappMessage = buildBookingWhatsAppMessage(settings, {
     vehicle: vehicle.name,
     startDate: created.startDate,

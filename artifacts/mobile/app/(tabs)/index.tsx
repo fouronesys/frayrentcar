@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   FlatList,
   Linking,
+  Modal,
   Platform,
   Pressable,
   RefreshControl,
@@ -25,7 +26,14 @@ import {
 } from '@workspace/api-client-react';
 import { useColors } from '@/hooks/useColors';
 import { BrandMark } from '@/components/BrandMark';
-import { formatUsd, resolveApiMediaUrl } from '@/lib/media';
+import { AvailabilityCalendar } from '@/components/AvailabilityCalendar';
+import { formatShortDate, formatUsd, resolveApiMediaUrl } from '@/lib/media';
+import {
+  calculateRentalDays,
+  calculateRentalQuote,
+  formatTierLabel,
+  resolveEffectivePricingTiers,
+} from '@/lib/pricing';
 
 const SHOWROOM_HERO = require('@/assets/images/showroom-hero.png');
 
@@ -45,8 +53,25 @@ export default function FleetScreen() {
   const router = useRouter();
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [filterStartDate, setFilterStartDate] = useState<string | null>(null);
+  const [filterEndDate, setFilterEndDate] = useState<string | null>(null);
+  const [draftStartDate, setDraftStartDate] = useState<string | null>(null);
+  const [draftEndDate, setDraftEndDate] = useState<string | null>(null);
+  const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
+  const [calendarHint, setCalendarHint] = useState<string | null>(null);
 
   const { data: settings } = useGetBusinessSettings();
+  const minRentalDays = settings?.minRentalDays ?? 4;
+  const hasDateFilter = Boolean(filterStartDate && filterEndDate);
+  const filterDays =
+    filterStartDate && filterEndDate
+      ? calculateRentalDays(filterStartDate, filterEndDate)
+      : 0;
+  const draftDays =
+    draftStartDate && draftEndDate
+      ? calculateRentalDays(draftStartDate, draftEndDate)
+      : 0;
+
   const {
     data: vehiclesData,
     isLoading,
@@ -54,7 +79,11 @@ export default function FleetScreen() {
     error,
     refetch,
     isRefetching,
-  } = useListVehicles();
+  } = useListVehicles(
+    hasDateFilter
+      ? { startDate: filterStartDate!, endDate: filterEndDate! }
+      : undefined,
+  );
 
   const vehicles = useMemo(
     () => (Array.isArray(vehiclesData) ? vehiclesData : []),
@@ -208,6 +237,70 @@ export default function FleetScreen() {
       </View>
 
       <View style={styles.controlsSection}>
+        <Pressable
+          onPress={() => {
+            Haptics.selectionAsync().catch(() => {});
+            setDraftStartDate(filterStartDate);
+            setDraftEndDate(filterEndDate);
+            setCalendarHint(null);
+            setCalendarOpen(true);
+          }}
+          style={({ pressed }) => [
+            styles.dateFilterBar,
+            {
+              backgroundColor: hasDateFilter
+                ? 'rgba(232, 190, 75, 0.14)'
+                : colors.card,
+              borderColor: hasDateFilter
+                ? 'rgba(232, 190, 75, 0.55)'
+                : 'rgba(232, 190, 75, 0.25)',
+              opacity: pressed ? 0.88 : 1,
+            },
+          ]}
+          testID="fleet-date-filter-btn"
+        >
+          <View style={styles.dateFilterLeft}>
+            <View style={styles.dateFilterIconWrap}>
+              <Feather name="calendar" size={16} color={colors.primary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.dateFilterLabel, { color: colors.primary }]}>
+                {hasDateFilter
+                  ? `DISPONIBLES · ${filterDays} DÍAS`
+                  : `FILTRAR POR FECHAS · MÍN. ${minRentalDays} DÍAS`}
+              </Text>
+              <Text
+                style={[styles.dateFilterValue, { color: colors.foreground }]}
+                numberOfLines={1}
+              >
+                {hasDateFilter
+                  ? `${formatShortDate(filterStartDate!)} → ${formatShortDate(filterEndDate!)}`
+                  : 'Elige recogida y devolución en el calendario'}
+              </Text>
+            </View>
+          </View>
+          {hasDateFilter ? (
+            <Pressable
+              onPress={(e) => {
+                e.stopPropagation?.();
+                setFilterStartDate(null);
+                setFilterEndDate(null);
+              }}
+              hitSlop={10}
+              style={styles.dateClearBtn}
+              testID="fleet-date-clear-btn"
+            >
+              <Feather name="x" size={15} color={colors.foreground} />
+            </Pressable>
+          ) : (
+            <Feather
+              name="chevron-right"
+              size={18}
+              color={colors.mutedForeground}
+            />
+          )}
+        </Pressable>
+
         <View
           style={[
             styles.searchBox,
@@ -290,12 +383,31 @@ export default function FleetScreen() {
 
   const renderVehicleCard = ({ item }: { item: Vehicle }) => {
     const coverUrl = resolveApiMediaUrl(item.photos[0]);
+    const effectiveTiers = resolveEffectivePricingTiers(
+      item.pricingTiers,
+      settings?.defaultPricingTiers,
+    );
+    const quote =
+      hasDateFilter && filterDays > 0
+        ? calculateRentalQuote(
+            item.pricePerDayUsd,
+            filterDays,
+            item.pricingTiers,
+            settings?.defaultPricingTiers,
+          )
+        : null;
 
     return (
       <Pressable
         onPress={() => {
           Haptics.selectionAsync().catch(() => {});
-          router.push(`/vehicle/${item.id}`);
+          if (hasDateFilter && filterStartDate && filterEndDate) {
+            router.push(
+              `/vehicle/${item.id}?startDate=${filterStartDate}&endDate=${filterEndDate}`,
+            );
+          } else {
+            router.push(`/vehicle/${item.id}`);
+          }
         }}
         style={({ pressed }) => [
           styles.card,
@@ -401,13 +513,25 @@ export default function FleetScreen() {
                 },
               ]}
             >
+              {quote && quote.savingsUsd > 0 && (
+                <Text
+                  style={[
+                    styles.priceStrike,
+                    { color: colors.mutedForeground },
+                  ]}
+                >
+                  {formatUsd(item.pricePerDayUsd)}
+                </Text>
+              )}
               <Text style={[styles.priceValue, { color: colors.primary }]}>
-                {formatUsd(item.pricePerDayUsd)}
+                {formatUsd(quote ? quote.effectiveDailyUsd : item.pricePerDayUsd)}
               </Text>
               <Text
                 style={[styles.priceUnit, { color: colors.mutedForeground }]}
               >
-                por día
+                {quote
+                  ? `Total ${formatUsd(quote.totalUsd)} (${quote.totalDays}d)`
+                  : 'por día'}
               </Text>
             </View>
           </View>
@@ -470,6 +594,26 @@ export default function FleetScreen() {
             )}
           </View>
 
+          {effectiveTiers.length > 0 && (
+            <View style={styles.tierChipsRow}>
+              {quote && quote.savingsUsd > 0 ? (
+                <View style={styles.tierChipSavings}>
+                  <Feather name="tag" size={11} color="#E8BE4B" />
+                  <Text style={styles.tierChipText}>
+                    Ahorras {formatUsd(quote.savingsUsd)}
+                  </Text>
+                </View>
+              ) : null}
+              {effectiveTiers.slice(0, 3).map((tier) => (
+                <View key={tier.minDays} style={styles.tierChip}>
+                  <Text style={styles.tierChipText}>
+                    {formatTierLabel(tier)}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          )}
+
           <LinearGradient
             colors={['#F5D26B', '#D9A72E']}
             start={{ x: 0, y: 0 }}
@@ -479,7 +623,9 @@ export default function FleetScreen() {
             <Text
               style={[styles.ctaBarText, { color: colors.primaryForeground }]}
             >
-              Ver disponibilidad y reservar
+              {quote
+                ? `Reservar por ${formatUsd(quote.totalUsd)} (${quote.totalDays} días)`
+                : 'Ver disponibilidad y reservar'}
             </Text>
             <Feather
               name="arrow-right"
@@ -542,19 +688,140 @@ export default function FleetScreen() {
           }
           ListEmptyComponent={
             <View style={styles.emptyCard}>
-              <Feather name="search" size={28} color={colors.primary} />
+              <Feather name="calendar" size={28} color={colors.primary} />
               <Text style={[styles.stateTitle, { color: colors.foreground }]}>
-                Sin vehículos en esta categoría
+                {hasDateFilter
+                  ? 'Sin vehículos libres en esas fechas'
+                  : 'Sin vehículos en esta categoría'}
               </Text>
               <Text
                 style={[styles.stateText, { color: colors.mutedForeground }]}
               >
-                Prueba otra categoría o limpia el filtro de búsqueda.
+                {hasDateFilter
+                  ? 'Prueba otro rango de fechas o limpia el filtro del calendario.'
+                  : 'Prueba otra categoría o limpia el filtro de búsqueda.'}
               </Text>
             </View>
           }
         />
       )}
+
+      <Modal
+        visible={calendarOpen}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setCalendarOpen(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View
+            style={[
+              styles.modalSheet,
+              { backgroundColor: colors.background, borderColor: colors.border },
+            ]}
+          >
+            <View style={styles.modalHeader}>
+              <View>
+                <Text style={[styles.modalTitle, { color: colors.foreground }]}>
+                  Selecciona tus fechas
+                </Text>
+                <Text
+                  style={[styles.modalSub, { color: colors.mutedForeground }]}
+                >
+                  Reserva mínima de {minRentalDays} días
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => setCalendarOpen(false)}
+                style={styles.modalCloseBtn}
+              >
+                <Feather name="x" size={20} color={colors.foreground} />
+              </Pressable>
+            </View>
+
+            <AvailabilityCalendar
+              unavailableDates={[]}
+              startDate={draftStartDate}
+              endDate={draftEndDate}
+              minDays={minRentalDays}
+              onSelectRange={(s, e) => {
+                setDraftStartDate(s);
+                setDraftEndDate(e);
+                setCalendarHint(null);
+              }}
+              onBelowMinDays={(min) => {
+                setCalendarHint(
+                  `La reserva mínima es de ${min} días. Elige una fecha de devolución posterior.`,
+                );
+              }}
+            />
+
+            {calendarHint ? (
+              <Text style={[styles.calendarHint, { color: colors.destructive }]}>
+                {calendarHint}
+              </Text>
+            ) : draftStartDate && draftEndDate ? (
+              <Text style={[styles.calendarHint, { color: colors.primary }]}>
+                {formatShortDate(draftStartDate)} → {formatShortDate(draftEndDate)}{' '}
+                ({draftDays} días)
+              </Text>
+            ) : null}
+
+            <View style={styles.modalActions}>
+              <Pressable
+                onPress={() => {
+                  setDraftStartDate(null);
+                  setDraftEndDate(null);
+                  setFilterStartDate(null);
+                  setFilterEndDate(null);
+                  setCalendarOpen(false);
+                }}
+                style={[
+                  styles.modalSecondaryBtn,
+                  { borderColor: colors.border },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.modalSecondaryText,
+                    { color: colors.foreground },
+                  ]}
+                >
+                  Limpiar
+                </Text>
+              </Pressable>
+              <Pressable
+                disabled={!draftStartDate || !draftEndDate || draftDays < minRentalDays}
+                onPress={() => {
+                  if (draftStartDate && draftEndDate && draftDays >= minRentalDays) {
+                    setFilterStartDate(draftStartDate);
+                    setFilterEndDate(draftEndDate);
+                    setCalendarOpen(false);
+                  }
+                }}
+                style={[
+                  styles.modalPrimaryBtn,
+                  {
+                    backgroundColor: colors.primary,
+                    opacity:
+                      draftStartDate && draftEndDate && draftDays >= minRentalDays
+                        ? 1
+                        : 0.45,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.modalPrimaryText,
+                    { color: colors.primaryForeground },
+                  ]}
+                >
+                  Ver disponibles
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -875,6 +1142,151 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   retryBtnText: {
+    fontSize: 14,
+    fontFamily: 'Inter_700Bold',
+  },
+  dateFilterBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    gap: 10,
+  },
+  dateFilterLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+  },
+  dateFilterIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: 'rgba(232, 190, 75, 0.14)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dateFilterLabel: {
+    fontSize: 10,
+    fontFamily: 'Inter_700Bold',
+    letterSpacing: 0.7,
+  },
+  dateFilterValue: {
+    fontSize: 13,
+    fontFamily: 'Inter_600SemiBold',
+    marginTop: 2,
+  },
+  dateClearBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  priceStrike: {
+    fontSize: 11,
+    fontFamily: 'Inter_500Medium',
+    textDecorationLine: 'line-through',
+  },
+  tierChipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 10,
+  },
+  tierChip: {
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 8,
+    backgroundColor: 'rgba(232, 190, 75, 0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(232, 190, 75, 0.25)',
+  },
+  tierChipSavings: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 8,
+    backgroundColor: 'rgba(232, 190, 75, 0.22)',
+    borderWidth: 1,
+    borderColor: 'rgba(232, 190, 75, 0.55)',
+  },
+  tierChipText: {
+    fontSize: 11,
+    fontFamily: 'Inter_600SemiBold',
+    color: '#E8BE4B',
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.76)',
+    justifyContent: 'flex-end',
+  },
+  modalSheet: {
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    borderWidth: 1,
+    padding: 18,
+    paddingBottom: 28,
+    gap: 12,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontFamily: 'Inter_700Bold',
+  },
+  modalSub: {
+    fontSize: 12,
+    fontFamily: 'Inter_500Medium',
+    marginTop: 2,
+  },
+  modalCloseBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  calendarHint: {
+    fontSize: 13,
+    fontFamily: 'Inter_600SemiBold',
+    textAlign: 'center',
+  },
+  modalActions: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 4,
+  },
+  modalSecondaryBtn: {
+    flex: 1,
+    height: 46,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalSecondaryText: {
+    fontSize: 14,
+    fontFamily: 'Inter_600SemiBold',
+  },
+  modalPrimaryBtn: {
+    flex: 2,
+    height: 46,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalPrimaryText: {
     fontSize: 14,
     fontFamily: 'Inter_700Bold',
   },

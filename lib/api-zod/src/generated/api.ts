@@ -20,6 +20,16 @@ export const HealthCheckResponse = zod.object({
 /**
  * @summary Get public business contact and brand settings
  */
+export const getBusinessSettingsResponseMinRentalDaysMin = 1;
+export const getBusinessSettingsResponseMinRentalDaysMax = 90;
+
+export const getBusinessSettingsResponseDefaultPricingTiersItemMinDaysMin = 1;
+export const getBusinessSettingsResponseDefaultPricingTiersItemMinDaysMax = 365;
+
+export const getBusinessSettingsResponseDefaultPricingTiersItemValueMin = 0.01;
+
+
+
 export const GetBusinessSettingsResponse = zod.object({
   "id": zod.int(),
   "businessName": zod.string(),
@@ -33,6 +43,12 @@ export const GetBusinessSettingsResponse = zod.object({
   "pickupLocations": zod.array(zod.string()),
   "logoUrl": zod.string().nullish(),
   "whatsappTemplate": zod.string(),
+  "minRentalDays": zod.int().min(getBusinessSettingsResponseMinRentalDaysMin).max(getBusinessSettingsResponseMinRentalDaysMax),
+  "defaultPricingTiers": zod.array(zod.object({
+  "minDays": zod.int().min(getBusinessSettingsResponseDefaultPricingTiersItemMinDaysMin).max(getBusinessSettingsResponseDefaultPricingTiersItemMinDaysMax),
+  "mode": zod.enum(['discount_percent', 'fixed_daily_usd']),
+  "value": zod.number().min(getBusinessSettingsResponseDefaultPricingTiersItemValueMin)
+})),
   "updatedAt": zod.coerce.date()
 })
 
@@ -43,6 +59,14 @@ export const GetBusinessSettingsResponse = zod.object({
 export const updateBusinessSettingsBodyBusinessNameMin = 1;
 
 export const updateBusinessSettingsBodyWhatsappNumberMin = 7;
+
+export const updateBusinessSettingsBodyMinRentalDaysMin = 1;
+export const updateBusinessSettingsBodyMinRentalDaysMax = 90;
+
+export const updateBusinessSettingsBodyDefaultPricingTiersItemMinDaysMin = 1;
+export const updateBusinessSettingsBodyDefaultPricingTiersItemMinDaysMax = 365;
+
+export const updateBusinessSettingsBodyDefaultPricingTiersItemValueMin = 0.01;
 
 
 
@@ -57,8 +81,24 @@ export const UpdateBusinessSettingsBody = zod.object({
   "businessHours": zod.string().optional(),
   "pickupLocations": zod.array(zod.string()).optional(),
   "logoUrl": zod.string().nullish(),
-  "whatsappTemplate": zod.string().optional()
+  "whatsappTemplate": zod.string().optional(),
+  "minRentalDays": zod.int().min(updateBusinessSettingsBodyMinRentalDaysMin).max(updateBusinessSettingsBodyMinRentalDaysMax).optional(),
+  "defaultPricingTiers": zod.array(zod.object({
+  "minDays": zod.int().min(updateBusinessSettingsBodyDefaultPricingTiersItemMinDaysMin).max(updateBusinessSettingsBodyDefaultPricingTiersItemMinDaysMax),
+  "mode": zod.enum(['discount_percent', 'fixed_daily_usd']),
+  "value": zod.number().min(updateBusinessSettingsBodyDefaultPricingTiersItemValueMin)
+})).optional()
 })
+
+export const updateBusinessSettingsResponseMinRentalDaysMin = 1;
+export const updateBusinessSettingsResponseMinRentalDaysMax = 90;
+
+export const updateBusinessSettingsResponseDefaultPricingTiersItemMinDaysMin = 1;
+export const updateBusinessSettingsResponseDefaultPricingTiersItemMinDaysMax = 365;
+
+export const updateBusinessSettingsResponseDefaultPricingTiersItemValueMin = 0.01;
+
+
 
 export const UpdateBusinessSettingsResponse = zod.object({
   "id": zod.int(),
@@ -73,6 +113,12 @@ export const UpdateBusinessSettingsResponse = zod.object({
   "pickupLocations": zod.array(zod.string()),
   "logoUrl": zod.string().nullish(),
   "whatsappTemplate": zod.string(),
+  "minRentalDays": zod.int().min(updateBusinessSettingsResponseMinRentalDaysMin).max(updateBusinessSettingsResponseMinRentalDaysMax),
+  "defaultPricingTiers": zod.array(zod.object({
+  "minDays": zod.int().min(updateBusinessSettingsResponseDefaultPricingTiersItemMinDaysMin).max(updateBusinessSettingsResponseDefaultPricingTiersItemMinDaysMax),
+  "mode": zod.enum(['discount_percent', 'fixed_daily_usd']),
+  "value": zod.number().min(updateBusinessSettingsResponseDefaultPricingTiersItemValueMin)
+})),
   "updatedAt": zod.coerce.date()
 })
 
@@ -129,8 +175,17 @@ export const GetAdminDashboardResponse = zod.object({
 export const ListVehiclesQueryParams = zod.object({
   "category": zod.coerce.string().optional(),
   "search": zod.coerce.string().optional(),
-  "availableOnly": zod.coerce.boolean().optional()
+  "availableOnly": zod.coerce.boolean().optional(),
+  "startDate": zod.coerce.string().optional(),
+  "endDate": zod.coerce.string().optional()
 })
+
+export const listVehiclesResponsePricingTiersItemMinDaysMin = 1;
+export const listVehiclesResponsePricingTiersItemMinDaysMax = 365;
+
+export const listVehiclesResponsePricingTiersItemValueMin = 0.01;
+
+
 
 export const ListVehiclesResponseItem = zod.object({
   "id": zod.int(),
@@ -146,6 +201,11 @@ export const ListVehiclesResponseItem = zod.object({
   "hasAc": zod.boolean(),
   "pricePerDayUsd": zod.number(),
   "depositUsd": zod.number().nullish(),
+  "pricingTiers": zod.array(zod.object({
+  "minDays": zod.int().min(listVehiclesResponsePricingTiersItemMinDaysMin).max(listVehiclesResponsePricingTiersItemMinDaysMax),
+  "mode": zod.enum(['discount_percent', 'fixed_daily_usd']),
+  "value": zod.number().min(listVehiclesResponsePricingTiersItemValueMin)
+})),
   "description": zod.string(),
   "features": zod.array(zod.string()),
   "photos": zod.array(zod.string()),
@@ -177,6 +237,11 @@ export const createVehicleBodyDoorsMax = 6;
 
 export const createVehicleBodyPricePerDayUsdMin = 1;
 
+export const createVehicleBodyPricingTiersItemMinDaysMin = 1;
+export const createVehicleBodyPricingTiersItemMinDaysMax = 365;
+
+export const createVehicleBodyPricingTiersItemValueMin = 0.01;
+
 
 
 export const CreateVehicleBody = zod.object({
@@ -192,12 +257,24 @@ export const CreateVehicleBody = zod.object({
   "hasAc": zod.boolean().optional(),
   "pricePerDayUsd": zod.number().min(createVehicleBodyPricePerDayUsdMin),
   "depositUsd": zod.number().nullish(),
+  "pricingTiers": zod.array(zod.object({
+  "minDays": zod.int().min(createVehicleBodyPricingTiersItemMinDaysMin).max(createVehicleBodyPricingTiersItemMinDaysMax),
+  "mode": zod.enum(['discount_percent', 'fixed_daily_usd']),
+  "value": zod.number().min(createVehicleBodyPricingTiersItemValueMin)
+})).optional(),
   "description": zod.string().optional(),
   "features": zod.array(zod.string()).optional(),
   "photos": zod.array(zod.string()).optional(),
   "isAvailable": zod.boolean().optional(),
   "isFeatured": zod.boolean().optional()
 })
+
+export const createVehicleResponsePricingTiersItemMinDaysMin = 1;
+export const createVehicleResponsePricingTiersItemMinDaysMax = 365;
+
+export const createVehicleResponsePricingTiersItemValueMin = 0.01;
+
+
 
 export const CreateVehicleResponse = zod.object({
   "id": zod.int(),
@@ -213,6 +290,11 @@ export const CreateVehicleResponse = zod.object({
   "hasAc": zod.boolean(),
   "pricePerDayUsd": zod.number(),
   "depositUsd": zod.number().nullish(),
+  "pricingTiers": zod.array(zod.object({
+  "minDays": zod.int().min(createVehicleResponsePricingTiersItemMinDaysMin).max(createVehicleResponsePricingTiersItemMinDaysMax),
+  "mode": zod.enum(['discount_percent', 'fixed_daily_usd']),
+  "value": zod.number().min(createVehicleResponsePricingTiersItemValueMin)
+})),
   "description": zod.string(),
   "features": zod.array(zod.string()),
   "photos": zod.array(zod.string()),
@@ -230,6 +312,13 @@ export const GetVehicleParams = zod.object({
   "id": zod.coerce.number().int()
 })
 
+export const getVehicleResponsePricingTiersItemMinDaysMin = 1;
+export const getVehicleResponsePricingTiersItemMinDaysMax = 365;
+
+export const getVehicleResponsePricingTiersItemValueMin = 0.01;
+
+
+
 export const GetVehicleResponse = zod.object({
   "id": zod.int(),
   "name": zod.string(),
@@ -244,6 +333,11 @@ export const GetVehicleResponse = zod.object({
   "hasAc": zod.boolean(),
   "pricePerDayUsd": zod.number(),
   "depositUsd": zod.number().nullish(),
+  "pricingTiers": zod.array(zod.object({
+  "minDays": zod.int().min(getVehicleResponsePricingTiersItemMinDaysMin).max(getVehicleResponsePricingTiersItemMinDaysMax),
+  "mode": zod.enum(['discount_percent', 'fixed_daily_usd']),
+  "value": zod.number().min(getVehicleResponsePricingTiersItemValueMin)
+})),
   "description": zod.string(),
   "features": zod.array(zod.string()),
   "photos": zod.array(zod.string()),
@@ -278,6 +372,11 @@ export const updateVehicleBodyDoorsMax = 6;
 
 export const updateVehicleBodyPricePerDayUsdMin = 1;
 
+export const updateVehicleBodyPricingTiersItemMinDaysMin = 1;
+export const updateVehicleBodyPricingTiersItemMinDaysMax = 365;
+
+export const updateVehicleBodyPricingTiersItemValueMin = 0.01;
+
 
 
 export const UpdateVehicleBody = zod.object({
@@ -293,12 +392,24 @@ export const UpdateVehicleBody = zod.object({
   "hasAc": zod.boolean().optional(),
   "pricePerDayUsd": zod.number().min(updateVehicleBodyPricePerDayUsdMin).optional(),
   "depositUsd": zod.number().nullish(),
+  "pricingTiers": zod.array(zod.object({
+  "minDays": zod.int().min(updateVehicleBodyPricingTiersItemMinDaysMin).max(updateVehicleBodyPricingTiersItemMinDaysMax),
+  "mode": zod.enum(['discount_percent', 'fixed_daily_usd']),
+  "value": zod.number().min(updateVehicleBodyPricingTiersItemValueMin)
+})).optional(),
   "description": zod.string().optional(),
   "features": zod.array(zod.string()).optional(),
   "photos": zod.array(zod.string()).optional(),
   "isAvailable": zod.boolean().optional(),
   "isFeatured": zod.boolean().optional()
 })
+
+export const updateVehicleResponsePricingTiersItemMinDaysMin = 1;
+export const updateVehicleResponsePricingTiersItemMinDaysMax = 365;
+
+export const updateVehicleResponsePricingTiersItemValueMin = 0.01;
+
+
 
 export const UpdateVehicleResponse = zod.object({
   "id": zod.int(),
@@ -314,6 +425,11 @@ export const UpdateVehicleResponse = zod.object({
   "hasAc": zod.boolean(),
   "pricePerDayUsd": zod.number(),
   "depositUsd": zod.number().nullish(),
+  "pricingTiers": zod.array(zod.object({
+  "minDays": zod.int().min(updateVehicleResponsePricingTiersItemMinDaysMin).max(updateVehicleResponsePricingTiersItemMinDaysMax),
+  "mode": zod.enum(['discount_percent', 'fixed_daily_usd']),
+  "value": zod.number().min(updateVehicleResponsePricingTiersItemValueMin)
+})),
   "description": zod.string(),
   "features": zod.array(zod.string()),
   "photos": zod.array(zod.string()),

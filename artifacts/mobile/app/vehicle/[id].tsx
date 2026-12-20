@@ -31,18 +31,23 @@ import { AvailabilityCalendar } from '@/components/AvailabilityCalendar';
 import { useColors } from '@/hooks/useColors';
 import { useAppContext } from '@/context/AppContext';
 import { formatShortDate, formatUsd, resolveApiMediaUrl } from '@/lib/media';
-
-function calculateDays(startDate: string, endDate: string): number {
-  const [sy, sm, sd] = startDate.split('-').map(Number);
-  const [ey, em, ed] = endDate.split('-').map(Number);
-  const start = Date.UTC(sy, sm - 1, sd);
-  const end = Date.UTC(ey, em - 1, ed);
-  const diff = Math.round((end - start) / (1000 * 60 * 60 * 24));
-  return Math.max(1, diff === 0 ? 1 : diff);
-}
+import {
+  calculateRentalDays,
+  calculateRentalQuote,
+  formatTierLabel,
+  resolveEffectivePricingTiers,
+} from '@/lib/pricing';
 
 export default function VehicleDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const {
+    id,
+    startDate: initialStartParam,
+    endDate: initialEndParam,
+  } = useLocalSearchParams<{
+    id: string;
+    startDate?: string;
+    endDate?: string;
+  }>();
   const vehicleId = Number(id);
   const router = useRouter();
   const colors = useColors();
@@ -67,8 +72,16 @@ export default function VehicleDetailScreen() {
   const createBookingMutation = useCreateBooking();
 
   const [activePhotoIndex, setActivePhotoIndex] = useState<number>(0);
-  const [startDate, setStartDate] = useState<string | null>(null);
-  const [endDate, setEndDate] = useState<string | null>(null);
+  const [startDate, setStartDate] = useState<string | null>(
+    typeof initialStartParam === 'string' && initialStartParam.length === 10
+      ? initialStartParam
+      : null,
+  );
+  const [endDate, setEndDate] = useState<string | null>(
+    typeof initialEndParam === 'string' && initialEndParam.length === 10
+      ? initialEndParam
+      : null,
+  );
   const [name, setName] = useState<string>(savedName);
   const [phone, setPhone] = useState<string>(savedPhone);
   const [pickupLocation, setPickupLocation] = useState<string>(
@@ -104,22 +117,46 @@ export default function VehicleDetailScreen() {
     [vehicle],
   );
 
+  const minRentalDays = settings?.minRentalDays ?? 4;
   const effectiveEndDate = endDate ?? startDate;
   const totalDays =
     startDate && effectiveEndDate
-      ? calculateDays(startDate, effectiveEndDate)
+      ? calculateRentalDays(startDate, effectiveEndDate)
       : 0;
-  const totalUsd =
-    vehicle && totalDays > 0
-      ? Number((totalDays * vehicle.pricePerDayUsd).toFixed(2))
-      : 0;
+  const effectiveTiers = useMemo(
+    () =>
+      resolveEffectivePricingTiers(
+        vehicle?.pricingTiers,
+        settings?.defaultPricingTiers,
+      ),
+    [vehicle?.pricingTiers, settings?.defaultPricingTiers],
+  );
+  const quote = useMemo(
+    () =>
+      vehicle && totalDays > 0
+        ? calculateRentalQuote(
+            vehicle.pricePerDayUsd,
+            totalDays,
+            vehicle.pricingTiers,
+            settings?.defaultPricingTiers,
+          )
+        : null,
+    [vehicle, totalDays, settings?.defaultPricingTiers],
+  );
+  const totalUsd = quote?.totalUsd ?? 0;
 
   const handleBookWhatsApp = async () => {
     setFormError(null);
 
     if (!vehicle) return;
     if (!startDate || !effectiveEndDate) {
-      setFormError('Selecciona al menos una fecha disponible en el calendario.');
+      setFormError('Selecciona tus fechas de entrega y devolución en el calendario.');
+      return;
+    }
+    if (totalDays < minRentalDays) {
+      setFormError(
+        `La reserva mínima es de ${minRentalDays} días. Por favor selecciona al menos ${minRentalDays} días.`,
+      );
       return;
     }
     if (name.trim().length < 2) {
@@ -377,17 +414,51 @@ export default function VehicleDetailScreen() {
             <Text
               style={[styles.sectionHint, { color: colors.mutedForeground }]}
             >
-              Toca el día de inicio y luego el día de devolución.
+              Reserva mínima de {minRentalDays} días. Toca el día de entrega y luego el día de devolución.
             </Text>
+
+            {effectiveTiers.length > 0 && (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 4 }}>
+                {effectiveTiers.map((tier) => (
+                  <View
+                    key={tier.minDays}
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 5,
+                      borderRadius: 8,
+                      backgroundColor: 'rgba(232, 190, 75, 0.12)',
+                      borderWidth: 1,
+                      borderColor: 'rgba(232, 190, 75, 0.35)',
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: 12,
+                        fontFamily: 'Inter_600SemiBold',
+                        color: '#E8BE4B',
+                      }}
+                    >
+                      {formatTierLabel(tier)}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            )}
 
             <AvailabilityCalendar
               unavailableDates={availability?.unavailableDates ?? []}
               startDate={startDate}
               endDate={endDate}
+              minDays={minRentalDays}
               onSelectRange={(s, e) => {
                 setStartDate(s);
                 setEndDate(e);
                 setFormError(null);
+              }}
+              onBelowMinDays={(min) => {
+                setFormError(
+                  `La reserva mínima es de ${min} días. Selecciona una fecha de devolución de al menos ${min} días.`,
+                );
               }}
               onRangeBlocked={() => {
                 Alert.alert(
@@ -397,7 +468,7 @@ export default function VehicleDetailScreen() {
               }}
             />
 
-            {startDate && effectiveEndDate && (
+            {startDate && effectiveEndDate && quote && (
               <View
                 style={[
                   styles.summaryCard,
@@ -407,7 +478,7 @@ export default function VehicleDetailScreen() {
                   },
                 ]}
               >
-                <View>
+                <View style={{ flex: 1 }}>
                   <Text
                     style={[
                       styles.summaryDates,
@@ -424,8 +495,23 @@ export default function VehicleDetailScreen() {
                     ]}
                   >
                     {totalDays} {totalDays === 1 ? 'día' : 'días'} ×{' '}
-                    {formatUsd(vehicle.pricePerDayUsd)}
+                    {formatUsd(quote.effectiveDailyUsd)}
+                    {quote.savingsUsd > 0
+                      ? ` · Ahorras ${formatUsd(quote.savingsUsd)}`
+                      : ''}
                   </Text>
+                  {totalDays < minRentalDays && (
+                    <Text
+                      style={{
+                        fontSize: 11,
+                        fontFamily: 'Inter_600SemiBold',
+                        color: colors.destructive,
+                        marginTop: 2,
+                      }}
+                    >
+                      Selecciona al menos {minRentalDays} días para reservar
+                    </Text>
+                  )}
                 </View>
                 <Text style={[styles.summaryTotal, { color: colors.primary }]}>
                   {formatUsd(totalUsd)}

@@ -140,6 +140,16 @@ paths:
           required: false
           schema:
             type: boolean
+        - name: startDate
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: endDate
+          in: query
+          required: false
+          schema:
+            type: string
       responses:
         "200":
           description: List of vehicles
@@ -731,6 +741,21 @@ components:
         authenticated:
           type: boolean
 
+    PricingTier:
+      type: object
+      required: [minDays, mode, value]
+      properties:
+        minDays:
+          type: integer
+          minimum: 1
+          maximum: 365
+        mode:
+          type: string
+          enum: [discount_percent, fixed_daily_usd]
+        value:
+          type: number
+          minimum: 0.01
+
     Vehicle:
       type: object
       required:
@@ -746,6 +771,7 @@ components:
         - doors
         - hasAc
         - pricePerDayUsd
+        - pricingTiers
         - description
         - features
         - photos
@@ -783,6 +809,10 @@ components:
           type: number
         depositUsd:
           type: ["number", "null"]
+        pricingTiers:
+          type: array
+          items:
+            $ref: "#/components/schemas/PricingTier"
         description:
           type: string
         features:
@@ -853,6 +883,10 @@ components:
           minimum: 1
         depositUsd:
           type: ["number", "null"]
+        pricingTiers:
+          type: array
+          items:
+            $ref: "#/components/schemas/PricingTier"
         description:
           type: string
         features:
@@ -908,6 +942,10 @@ components:
           minimum: 1
         depositUsd:
           type: ["number", "null"]
+        pricingTiers:
+          type: array
+          items:
+            $ref: "#/components/schemas/PricingTier"
         description:
           type: string
         features:
@@ -1276,6 +1314,8 @@ components:
         - businessHours
         - pickupLocations
         - whatsappTemplate
+        - minRentalDays
+        - defaultPricingTiers
         - updatedAt
       properties:
         id:
@@ -1304,6 +1344,14 @@ components:
           type: ["string", "null"]
         whatsappTemplate:
           type: string
+        minRentalDays:
+          type: integer
+          minimum: 1
+          maximum: 90
+        defaultPricingTiers:
+          type: array
+          items:
+            $ref: "#/components/schemas/PricingTier"
         updatedAt:
           type: string
           format: date-time
@@ -1337,6 +1385,14 @@ components:
           type: ["string", "null"]
         whatsappTemplate:
           type: string
+        minRentalDays:
+          type: integer
+          minimum: 1
+          maximum: 90
+        defaultPricingTiers:
+          type: array
+          items:
+            $ref: "#/components/schemas/PricingTier"
 
     AdminDashboardSummary:
       type: object

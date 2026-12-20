@@ -5,6 +5,7 @@
  * Fray Rent Car API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { PricingTier } from './pricingTier';
 import type { VehicleCategory } from './vehicleCategory';
 import type { VehicleFuelType } from './vehicleFuelType';
 import type { VehicleTransmission } from './vehicleTransmission';
@@ -24,6 +25,7 @@ export interface Vehicle {
   pricePerDayUsd: number;
   /** @nullable */
   depositUsd?: number | null;
+  pricingTiers: PricingTier[];
   description: string;
   features: string[];
   photos: string[];

@@ -32,6 +32,8 @@ export async function getOrCreateBusinessSettings(): Promise<BusinessSettingsRow
       pickupLocations: DEFAULT_PICKUP_LOCATIONS,
       logoUrl: null,
       whatsappTemplate: DEFAULT_WHATSAPP_TEMPLATE,
+      minRentalDays: 4,
+      defaultPricingTiers: [],
     })
     .onConflictDoNothing()
     .returning();

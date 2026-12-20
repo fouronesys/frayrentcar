@@ -11,6 +11,12 @@ import {
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
+export interface PricingTier {
+  minDays: number;
+  mode: "discount_percent" | "fixed_daily_usd";
+  value: number;
+}
+
 export const vehiclesTable = pgTable("vehicles", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
@@ -25,6 +31,7 @@ export const vehiclesTable = pgTable("vehicles", {
   hasAc: boolean("has_ac").notNull().default(true),
   pricePerDayUsd: doublePrecision("price_per_day_usd").notNull(),
   depositUsd: doublePrecision("deposit_usd"),
+  pricingTiers: jsonb("pricing_tiers").$type<PricingTier[]>().notNull().default([]),
   description: text("description").notNull().default(""),
   features: jsonb("features").$type<string[]>().notNull().default([]),
   photos: jsonb("photos").$type<string[]>().notNull().default([]),

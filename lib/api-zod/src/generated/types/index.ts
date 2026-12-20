@@ -25,6 +25,8 @@ export * from './healthStatus';
 export * from './listAdminBookingsParams';
 export * from './listVehiclesParams';
 export * from './lookupBookingsParams';
+export * from './pricingTier';
+export * from './pricingTierMode';
 export * from './pushBroadcastInput';
 export * from './pushBroadcastInputType';
 export * from './pushDevice';

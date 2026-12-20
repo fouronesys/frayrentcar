@@ -20,8 +20,12 @@ import {
   DeleteVehicleBlockParams,
 } from "@workspace/api-zod";
 import { requireAdminAuth } from "../middlewares/auth";
-import { getVehicleUnavailableRanges } from "../lib/availability";
+import {
+  getUnavailableVehicleIdsForRange,
+  getVehicleUnavailableRanges,
+} from "../lib/availability";
 import { isValidDateString } from "../lib/dates";
+import { normalizePricingTiers } from "../lib/pricing";
 
 const router: IRouter = Router();
 
@@ -32,14 +36,40 @@ router.get("/vehicles", async (req, res): Promise<void> => {
     return;
   }
 
-  const { category, search, availableOnly } = queryParsed.data;
+  const { category, search, availableOnly, startDate, endDate } =
+    queryParsed.data;
+
+  let busyIds: Set<number> | null = null;
+  if (startDate || endDate) {
+    if (!startDate || !endDate) {
+      res.status(400).json({
+        error: "Debes indicar tanto la fecha de inicio como la de devolución",
+      });
+      return;
+    }
+    if (!isValidDateString(startDate) || !isValidDateString(endDate)) {
+      res.status(400).json({
+        error: "Las fechas deben tener formato YYYY-MM-DD válido",
+      });
+      return;
+    }
+    if (endDate < startDate) {
+      res.status(400).json({
+        error: "La fecha de devolución no puede ser anterior a la de inicio",
+      });
+      return;
+    }
+    busyIds = await getUnavailableVehicleIdsForRange(startDate, endDate);
+  }
+
   const rows = await db
     .select()
     .from(vehiclesTable)
     .orderBy(desc(vehiclesTable.isFeatured), desc(vehiclesTable.createdAt));
 
   const filtered = rows.filter((v) => {
-    if (availableOnly && !v.isAvailable) return false;
+    if ((availableOnly || busyIds !== null) && !v.isAvailable) return false;
+    if (busyIds !== null && busyIds.has(v.id)) return false;
     if (category && category !== "all" && v.category !== category) return false;
     if (search && search.trim().length > 0) {
       const needle = search.trim().toLowerCase();
@@ -69,6 +99,7 @@ router.post("/vehicles", requireAdminAuth, async (req, res): Promise<void> => {
       doors: parsed.data.doors ?? 4,
       hasAc: parsed.data.hasAc ?? true,
       depositUsd: parsed.data.depositUsd ?? null,
+      pricingTiers: normalizePricingTiers(parsed.data.pricingTiers),
       description: parsed.data.description ?? "",
       features: parsed.data.features ?? [],
       photos: parsed.data.photos ?? [],
@@ -120,6 +151,9 @@ router.patch(
       .update(vehiclesTable)
       .set({
         ...parsed.data,
+        ...(parsed.data.pricingTiers !== undefined
+          ? { pricingTiers: normalizePricingTiers(parsed.data.pricingTiers) }
+          : {}),
         updatedAt: new Date(),
       })
       .where(eq(vehiclesTable.id, params.data.id))

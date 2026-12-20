@@ -7,6 +7,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
+import type { PricingTier } from "./vehicles";
 
 export const DEFAULT_PICKUP_LOCATIONS = [
   "Oficina Fray Rent Car",
@@ -43,6 +44,11 @@ export const businessSettingsTable = pgTable("business_settings", {
   whatsappTemplate: text("whatsapp_template")
     .notNull()
     .default(DEFAULT_WHATSAPP_TEMPLATE),
+  minRentalDays: integer("min_rental_days").notNull().default(4),
+  defaultPricingTiers: jsonb("default_pricing_tiers")
+    .$type<PricingTier[]>()
+    .notNull()
+    .default([]),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

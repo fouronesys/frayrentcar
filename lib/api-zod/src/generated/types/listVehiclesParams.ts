@@ -10,4 +10,6 @@ export type ListVehiclesParams = {
   category?: string;
   search?: string;
   availableOnly?: boolean;
+  startDate?: string;
+  endDate?: string;
 };

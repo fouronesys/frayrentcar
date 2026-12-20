@@ -5,6 +5,7 @@
  * Fray Rent Car API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { PricingTier } from './pricingTier';
 
 export interface BusinessSettingsUpdate {
   /** @minLength 1 */
@@ -21,4 +22,10 @@ export interface BusinessSettingsUpdate {
   /** @nullable */
   logoUrl?: string | null;
   whatsappTemplate?: string;
+  /**
+     * @minimum 1
+     * @maximum 90
+     */
+  minRentalDays?: number;
+  defaultPricingTiers?: PricingTier[];
 }

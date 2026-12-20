@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useColors } from '@/hooks/useColors';
+import { calculateRentalDays } from '@/lib/pricing';
 
 const MONTH_NAMES = [
   'Enero',
@@ -59,6 +60,8 @@ interface AvailabilityCalendarProps {
   endDate: string | null;
   onSelectRange: (start: string | null, end: string | null) => void;
   onRangeBlocked?: () => void;
+  minDays?: number;
+  onBelowMinDays?: (minDays: number) => void;
 }
 
 export function AvailabilityCalendar({
@@ -67,6 +70,8 @@ export function AvailabilityCalendar({
   endDate,
   onSelectRange,
   onRangeBlocked,
+  minDays = 1,
+  onBelowMinDays,
 }: AvailabilityCalendarProps) {
   const colors = useColors();
   const todayIso = useMemo(() => getTodayIso(), []);
@@ -134,6 +139,12 @@ export function AvailabilityCalendar({
     if (rangeHasBlockedDate(startDate, iso, blockedSet)) {
       onRangeBlocked?.();
       onSelectRange(iso, null);
+      return;
+    }
+
+    const days = calculateRentalDays(startDate, iso);
+    if (minDays > 1 && days < minDays) {
+      onBelowMinDays?.(minDays);
       return;
     }
 
@@ -274,6 +285,18 @@ export function AvailabilityCalendar({
             Ocupado
           </Text>
         </View>
+        {minDays > 1 && (
+          <View style={[styles.legendItem, { marginLeft: 'auto' }]}>
+            <Text
+              style={[
+                styles.legendText,
+                { color: colors.primary, fontFamily: 'Inter_600SemiBold' },
+              ]}
+            >
+              Mín. {minDays} días
+            </Text>
+          </View>
+        )}
       </View>
     </View>
   );

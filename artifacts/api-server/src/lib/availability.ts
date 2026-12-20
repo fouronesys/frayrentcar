@@ -83,3 +83,39 @@ export async function hasDateConflict(
     rangesOverlap(startDate, endDate, r.startDate, r.endDate),
   );
 }
+
+export async function getUnavailableVehicleIdsForRange(
+  startDate: string,
+  endDate: string,
+): Promise<Set<number>> {
+  const [confirmedBookings, manualBlocks] = await Promise.all([
+    db
+      .select({
+        vehicleId: bookingsTable.vehicleId,
+        startDate: bookingsTable.startDate,
+        endDate: bookingsTable.endDate,
+      })
+      .from(bookingsTable)
+      .where(inArray(bookingsTable.status, ["confirmed", "active"])),
+    db
+      .select({
+        vehicleId: vehicleBlocksTable.vehicleId,
+        startDate: vehicleBlocksTable.startDate,
+        endDate: vehicleBlocksTable.endDate,
+      })
+      .from(vehicleBlocksTable),
+  ]);
+
+  const busyIds = new Set<number>();
+  for (const b of confirmedBookings) {
+    if (rangesOverlap(startDate, endDate, b.startDate, b.endDate)) {
+      busyIds.add(b.vehicleId);
+    }
+  }
+  for (const bl of manualBlocks) {
+    if (rangesOverlap(startDate, endDate, bl.startDate, bl.endDate)) {
+      busyIds.add(bl.vehicleId);
+    }
+  }
+  return busyIds;
+}

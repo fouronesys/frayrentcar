@@ -21,6 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { usd, fmtDate, CATEGORY_LABEL, TRANSMISSION_LABEL, FUEL_LABEL, useFileUploader, errMsg } from "@/lib/fray";
+import { PricingTiersEditor } from "@/components/pricing-tiers-editor";
 
 export default function Fleet() {
   const qc = useQueryClient();
@@ -173,6 +174,7 @@ function VehicleEditor({ vehicle, onDone }: { vehicle: Vehicle | null; onDone: (
     category: (vehicle?.category ?? "suv") as VehicleInputCategory, transmission: (vehicle?.transmission ?? "automatica") as VehicleInputTransmission,
     fuelType: (vehicle?.fuelType ?? "gasolina") as VehicleInputFuelType, seats: String(vehicle?.seats ?? 5), doors: String(vehicle?.doors ?? 4),
     hasAc: vehicle?.hasAc ?? true, pricePerDayUsd: String(vehicle?.pricePerDayUsd ?? ""), depositUsd: vehicle?.depositUsd != null ? String(vehicle.depositUsd) : "",
+    pricingTiers: vehicle?.pricingTiers ?? [],
     description: vehicle?.description ?? "", features: vehicle?.features ?? [], photos: vehicle?.photos ?? [],
     isAvailable: vehicle?.isAvailable ?? true, isFeatured: vehicle?.isFeatured ?? false,
   }));
@@ -251,6 +253,16 @@ function VehicleEditor({ vehicle, onDone }: { vehicle: Vehicle | null; onDone: (
       <div className="grid gap-4 rounded-lg border border-gold/25 bg-gold/5 p-4 sm:grid-cols-2">
         <L label="Tarifa diaria (USD)"><div className="relative"><span className="absolute left-3 top-1/2 -translate-y-1/2 text-gold">$</span><Input type="number" min={1} value={f.pricePerDayUsd} onChange={(e) => set("pricePerDayUsd", e.target.value)} className="pl-7 font-mono text-lg" data-testid="input-price" /></div></L>
         <L label="Depósito (USD, opcional)"><div className="relative"><span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span><Input type="number" min={0} value={f.depositUsd} onChange={(e) => set("depositUsd", e.target.value)} className="pl-7 font-mono" data-testid="input-deposit" /></div></L>
+      </div>
+
+      <div className="rounded-lg border border-border bg-card/50 p-4">
+        <div className="tick mb-2">Descuentos o tarifa especial por días (solo este vehículo)</div>
+        <PricingTiersEditor
+          tiers={f.pricingTiers ?? []}
+          onChange={(next) => set("pricingTiers", next)}
+          basePriceUsd={Number(f.pricePerDayUsd) || undefined}
+          helperText="Si lo dejas vacío, hereda las reglas globales de Ajustes. Si agregas tramos aquí, reemplazan las globales para este vehículo."
+        />
       </div>
 
       <L label="Descripción"><Textarea rows={3} value={f.description} onChange={(e) => set("description", e.target.value)} placeholder="Ideal para recorrer la costa este con familia." data-testid="input-description" /></L>

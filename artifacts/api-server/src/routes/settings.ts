@@ -8,6 +8,7 @@ import {
 } from "@workspace/api-zod";
 import { requireAdminAuth } from "../middlewares/auth";
 import { getOrCreateBusinessSettings } from "../lib/settings";
+import { normalizePricingTiers } from "../lib/pricing";
 
 const router: IRouter = Router();
 
@@ -32,6 +33,13 @@ router.patch(
       .update(businessSettingsTable)
       .set({
         ...parsed.data,
+        ...(parsed.data.defaultPricingTiers !== undefined
+          ? {
+              defaultPricingTiers: normalizePricingTiers(
+                parsed.data.defaultPricingTiers,
+              ),
+            }
+          : {}),
         updatedAt: new Date(),
       })
       .where(eq(businessSettingsTable.id, 1))

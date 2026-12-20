@@ -18,6 +18,25 @@ export interface AdminSession {
   authenticated: boolean;
 }
 
+export type PricingTierMode = typeof PricingTierMode[keyof typeof PricingTierMode];
+
+
+export const PricingTierMode = {
+  discount_percent: 'discount_percent',
+  fixed_daily_usd: 'fixed_daily_usd',
+} as const;
+
+export interface PricingTier {
+  /**
+     * @minimum 1
+     * @maximum 365
+     */
+  minDays: number;
+  mode: PricingTierMode;
+  /** @minimum 0.01 */
+  value: number;
+}
+
 export type VehicleCategory = typeof VehicleCategory[keyof typeof VehicleCategory];
 
 
@@ -63,6 +82,7 @@ export interface Vehicle {
   pricePerDayUsd: number;
   /** @nullable */
   depositUsd?: number | null;
+  pricingTiers: PricingTier[];
   description: string;
   features: string[];
   photos: string[];
@@ -132,6 +152,7 @@ export interface VehicleInput {
   pricePerDayUsd: number;
   /** @nullable */
   depositUsd?: number | null;
+  pricingTiers?: PricingTier[];
   description?: string;
   features?: string[];
   photos?: string[];
@@ -199,6 +220,7 @@ export interface VehicleUpdate {
   pricePerDayUsd?: number;
   /** @nullable */
   depositUsd?: number | null;
+  pricingTiers?: PricingTier[];
   description?: string;
   features?: string[];
   photos?: string[];
@@ -456,6 +478,12 @@ export interface BusinessSettings {
   /** @nullable */
   logoUrl?: string | null;
   whatsappTemplate: string;
+  /**
+     * @minimum 1
+     * @maximum 90
+     */
+  minRentalDays: number;
+  defaultPricingTiers: PricingTier[];
   updatedAt: string;
 }
 
@@ -474,6 +502,12 @@ export interface BusinessSettingsUpdate {
   /** @nullable */
   logoUrl?: string | null;
   whatsappTemplate?: string;
+  /**
+     * @minimum 1
+     * @maximum 90
+     */
+  minRentalDays?: number;
+  defaultPricingTiers?: PricingTier[];
 }
 
 export interface AdminDashboardSummary {
@@ -506,6 +540,8 @@ export type ListVehiclesParams = {
   category?: string;
   search?: string;
   availableOnly?: boolean;
+  startDate?: string;
+  endDate?: string;
 };
 
 export type LookupBookingsParams = {

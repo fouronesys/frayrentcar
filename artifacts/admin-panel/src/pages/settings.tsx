@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useFileUploader, errMsg } from "@/lib/fray";
+import { PricingTiersEditor } from "@/components/pricing-tiers-editor";
 
 type Form = Required<Omit<BusinessSettingsUpdate, "logoUrl">> & { logoUrl: string | null };
 
@@ -30,6 +31,8 @@ export default function Settings() {
         businessName: data.businessName, tagline: data.tagline, whatsappNumber: data.whatsappNumber, phoneNumber: data.phoneNumber,
         instagramHandle: data.instagramHandle, instagramUrl: data.instagramUrl, address: data.address, businessHours: data.businessHours,
         pickupLocations: data.pickupLocations, whatsappTemplate: data.whatsappTemplate, logoUrl: data.logoUrl ?? null,
+        minRentalDays: data.minRentalDays ?? 4,
+        defaultPricingTiers: data.defaultPricingTiers ?? [],
       });
     }
   }, [data]);
@@ -101,6 +104,33 @@ export default function Settings() {
                 <Input value={newLoc} onChange={(e) => setNewLoc(e.target.value)} placeholder="Aeropuerto Las Américas (SDQ)" data-testid="input-new-location" />
                 <button type="submit" className="flex items-center gap-1 rounded-md border border-border px-3 text-sm hover:border-gold/50" data-testid="button-add-location"><Plus className="h-4 w-4" />Agregar</button>
               </form>
+            </section>
+            <section className="panel panel-hair p-5">
+              <h2 className="font-display text-lg font-bold">Reglas de reserva y descuentos globales</h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Aplica a toda la flota. Si un vehículo tiene sus propios tramos en Flota, esos prevalecen sobre las reglas globales.
+              </p>
+              <div className="mt-4 max-w-xs">
+                <F label="Mínimo de días por reserva">
+                  <Input
+                    type="number"
+                    min={1}
+                    max={90}
+                    value={form.minRentalDays}
+                    onChange={(e) => set("minRentalDays", Math.max(1, Number(e.target.value) || 1))}
+                    className="font-mono"
+                    data-testid="input-min-rental-days"
+                  />
+                </F>
+              </div>
+              <div className="mt-5">
+                <div className="tick mb-2">Descuentos / tarifas globales por duración</div>
+                <PricingTiersEditor
+                  tiers={form.defaultPricingTiers}
+                  onChange={(next) => set("defaultPricingTiers", next)}
+                  helperText="Ejemplo: desde 7 días → 10% de descuento, desde 15 días → 15% de descuento."
+                />
+              </div>
             </section>
             <section className="panel panel-hair p-5">
               <h2 className="font-display text-lg font-bold">Plantilla de WhatsApp</h2>
