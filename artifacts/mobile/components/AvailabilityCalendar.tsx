@@ -274,17 +274,19 @@ export function AvailabilityCalendar({
             Seleccionado
           </Text>
         </View>
-        <View style={styles.legendItem}>
-          <View
-            style={[
-              styles.legendDot,
-              { backgroundColor: 'rgba(239, 68, 68, 0.5)' },
-            ]}
-          />
-          <Text style={[styles.legendText, { color: colors.mutedForeground }]}>
-            Ocupado
-          </Text>
-        </View>
+        {unavailableDates.length > 0 && (
+          <View style={styles.legendItem}>
+            <View
+              style={[
+                styles.legendDot,
+                { backgroundColor: 'rgba(239, 68, 68, 0.5)' },
+              ]}
+            />
+            <Text style={[styles.legendText, { color: colors.mutedForeground }]}>
+              Ocupado
+            </Text>
+          </View>
+        )}
         {minDays > 1 && (
           <View style={[styles.legendItem, { marginLeft: 'auto' }]}>
             <Text

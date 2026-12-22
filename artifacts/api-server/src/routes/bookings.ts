@@ -135,26 +135,6 @@ router.post("/bookings", async (req, res): Promise<void> => {
     return;
   }
 
-  if (!vehicle.isAvailable) {
-    res.status(409).json({
-      error: "Este vehículo no está disponible actualmente",
-    });
-    return;
-  }
-
-  const conflict = await hasDateConflict(
-    vehicle.id,
-    data.startDate,
-    data.endDate,
-  );
-  if (conflict) {
-    res.status(409).json({
-      error:
-        "Las fechas seleccionadas ya están ocupadas para este vehículo. Por favor elige otros días.",
-    });
-    return;
-  }
-
   const settings = await getOrCreateBusinessSettings();
   const minRentalDays = settings.minRentalDays ?? 4;
   const totalDays = calculateRentalDays(data.startDate, data.endDate);

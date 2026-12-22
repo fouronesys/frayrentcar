@@ -24,7 +24,6 @@ import {
   useCreateBooking,
   useGetBusinessSettings,
   useGetVehicle,
-  useGetVehicleAvailability,
 } from '@workspace/api-client-react';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { AvailabilityCalendar } from '@/components/AvailabilityCalendar';
@@ -63,9 +62,6 @@ export default function VehicleDetailScreen() {
   } = useAppContext();
 
   const { data: vehicle, isLoading } = useGetVehicle(vehicleId, {
-    query: { enabled: Number.isFinite(vehicleId) && vehicleId > 0 },
-  });
-  const { data: availability } = useGetVehicleAvailability(vehicleId, {
     query: { enabled: Number.isFinite(vehicleId) && vehicleId > 0 },
   });
   const { data: settings } = useGetBusinessSettings();
@@ -375,6 +371,33 @@ export default function VehicleDetailScreen() {
             </View>
           </View>
 
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+              paddingVertical: 10,
+              paddingHorizontal: 14,
+              borderRadius: 12,
+              backgroundColor: 'rgba(232, 190, 75, 0.12)',
+              borderWidth: 1,
+              borderColor: 'rgba(232, 190, 75, 0.35)',
+            }}
+          >
+            <Feather name="shield" size={15} color={colors.primary} />
+            <Text
+              style={{
+                fontSize: 13,
+                fontFamily: 'Inter_700Bold',
+                color: colors.primary,
+                letterSpacing: 0.4,
+              }}
+            >
+              SEGURO INCLUIDO
+            </Text>
+          </View>
+
           {vehicle.description ? (
             <Text
               style={[styles.description, { color: colors.mutedForeground }]}
@@ -409,7 +432,7 @@ export default function VehicleDetailScreen() {
 
           <View style={styles.sectionBlock}>
             <Text style={[styles.sectionHeading, { color: colors.foreground }]}>
-              1. Selecciona tus días disponibles
+              1. Selecciona tus fechas de alquiler
             </Text>
             <Text
               style={[styles.sectionHint, { color: colors.mutedForeground }]}
@@ -446,7 +469,7 @@ export default function VehicleDetailScreen() {
             )}
 
             <AvailabilityCalendar
-              unavailableDates={availability?.unavailableDates ?? []}
+              unavailableDates={[]}
               startDate={startDate}
               endDate={endDate}
               minDays={minRentalDays}
@@ -458,12 +481,6 @@ export default function VehicleDetailScreen() {
               onBelowMinDays={(min) => {
                 setFormError(
                   `La reserva mínima es de ${min} días. Selecciona una fecha de devolución de al menos ${min} días.`,
-                );
-              }}
-              onRangeBlocked={() => {
-                Alert.alert(
-                  'Fechas ocupadas',
-                  'El rango elegido incluye días que ya están ocupados. Elige otro rango disponible.',
                 );
               }}
             />

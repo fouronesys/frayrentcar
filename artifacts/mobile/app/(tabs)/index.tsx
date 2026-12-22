@@ -79,11 +79,7 @@ export default function FleetScreen() {
     error,
     refetch,
     isRefetching,
-  } = useListVehicles(
-    hasDateFilter
-      ? { startDate: filterStartDate!, endDate: filterEndDate! }
-      : undefined,
-  );
+  } = useListVehicles();
 
   const vehicles = useMemo(
     () => (Array.isArray(vehiclesData) ? vehiclesData : []),
@@ -266,8 +262,8 @@ export default function FleetScreen() {
             <View style={{ flex: 1 }}>
               <Text style={[styles.dateFilterLabel, { color: colors.primary }]}>
                 {hasDateFilter
-                  ? `DISPONIBLES · ${filterDays} DÍAS`
-                  : `FILTRAR POR FECHAS · MÍN. ${minRentalDays} DÍAS`}
+                  ? `FECHAS ELEGIDAS · ${filterDays} DÍAS`
+                  : `SELECCIONAR FECHAS · MÍN. ${minRentalDays} DÍAS`}
               </Text>
               <Text
                 style={[styles.dateFilterValue, { color: colors.foreground }]}
@@ -440,13 +436,8 @@ export default function FleetScreen() {
           )}
 
           <LinearGradient
-            colors={[
-              'rgba(7, 7, 9, 0.45)',
-              'transparent',
-              'rgba(7, 7, 9, 0.72)',
-              '#111116',
-            ]}
-            locations={[0, 0.32, 0.74, 1]}
+            colors={['rgba(7, 7, 9, 0.34)', 'transparent']}
+            locations={[0, 0.28]}
             style={StyleSheet.absoluteFill}
           />
 
@@ -490,15 +481,17 @@ export default function FleetScreen() {
               </View>
             )}
           </View>
+        </View>
 
-          <View style={styles.photoOverlayFooter}>
+        <View style={styles.cardBody}>
+          <View style={styles.cardHeaderRow}>
             <View style={styles.overlayLeft}>
               <Text style={[styles.vehicleMeta, { color: colors.primary }]}>
                 {item.year} · {item.category.toUpperCase()}
               </Text>
               <Text
                 style={[styles.vehicleName, { color: colors.foreground }]}
-                numberOfLines={1}
+                numberOfLines={2}
               >
                 {item.name}
               </Text>
@@ -535,9 +528,7 @@ export default function FleetScreen() {
               </Text>
             </View>
           </View>
-        </View>
 
-        <View style={styles.cardBody}>
           <View style={styles.specsRow}>
             <View
               style={[
@@ -592,6 +583,20 @@ export default function FleetScreen() {
                 </Text>
               </View>
             )}
+            <View
+              style={[
+                styles.specChip,
+                {
+                  backgroundColor: 'rgba(232, 190, 75, 0.12)',
+                  borderColor: 'rgba(232, 190, 75, 0.35)',
+                },
+              ]}
+            >
+              <Feather name="shield" size={12} color={colors.primary} />
+              <Text style={[styles.specText, { color: colors.primary }]}>
+                Seguro incluido
+              </Text>
+            </View>
           </View>
 
           {effectiveTiers.length > 0 && (
@@ -1033,14 +1038,11 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: 'Inter_600SemiBold',
   },
-  photoOverlayFooter: {
-    paddingHorizontal: 16,
-    paddingBottom: 14,
+  cardHeaderRow: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
-    zIndex: 2,
   },
   overlayLeft: {
     flex: 1,
@@ -1051,7 +1053,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
   vehicleName: {
-    fontSize: 22,
+    fontSize: 20,
     fontFamily: 'Inter_700Bold',
     letterSpacing: -0.3,
     marginTop: 2,
@@ -1073,9 +1075,9 @@ const styles = StyleSheet.create({
   },
   cardBody: {
     paddingHorizontal: 16,
-    paddingTop: 6,
+    paddingTop: 14,
     paddingBottom: 16,
-    gap: 14,
+    gap: 12,
   },
   specsRow: {
     flexDirection: 'row',
