@@ -217,19 +217,50 @@ function VehicleEditor({ vehicle, onDone }: { vehicle: Vehicle | null; onDone: (
       <DialogHeader><DialogTitle className="font-display text-2xl">{vehicle ? `Editar ${vehicle.name}` : "Nuevo vehículo"}</DialogTitle></DialogHeader>
 
       <div>
-        <div className="tick mb-2">Fotos</div>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <div className="tick">Fotos ({(f.photos ?? []).length})</div>
+          {(f.photos ?? []).length > 0 && (
+            <button
+              type="button"
+              onClick={() => set("photos", [])}
+              className="flex items-center gap-1 rounded-md border border-destructive/40 bg-destructive/10 px-2.5 py-1 text-xs font-medium text-destructive transition hover:bg-destructive/20"
+              data-testid="button-clear-all-photos"
+            >
+              <Trash2 className="h-3 w-3" />
+              Eliminar todas
+            </button>
+          )}
+        </div>
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
           {(f.photos ?? []).map((p, i) => (
-            <div key={p + i} className="group relative aspect-[4/3] overflow-hidden rounded-md border border-border">
+            <div key={p + i} className="group relative aspect-[4/3] overflow-hidden rounded-md border border-border bg-muted/40">
               <img src={p} alt="" className="h-full w-full object-cover" />
-              {i === 0 && <span className="absolute left-1 top-1 rounded bg-gold px-1.5 text-[10px] font-bold text-primary-foreground">Portada</span>}
-              <div className="absolute inset-x-0 bottom-0 flex justify-end gap-1 bg-gradient-to-t from-black/80 to-transparent p-1 opacity-0 transition group-hover:opacity-100">
-                {i > 0 && <button onClick={() => set("photos", [p, ...(f.photos ?? []).filter((_, j) => j !== i)])} className="rounded bg-black/70 px-1.5 text-[10px]">Portada</button>}
-                <button onClick={() => set("photos", (f.photos ?? []).filter((_, j) => j !== i))} className="rounded bg-black/70 p-0.5 text-destructive" data-testid={`button-remove-photo-${i}`}><X className="h-3 w-3" /></button>
-              </div>
+              {i === 0 && (
+                <span className="absolute left-1 top-1 rounded bg-gold px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">
+                  Portada
+                </span>
+              )}
+              <button
+                type="button"
+                title="Eliminar foto"
+                onClick={() => set("photos", (f.photos ?? []).filter((_, j) => j !== i))}
+                className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/80 text-destructive ring-1 ring-destructive/50 transition hover:bg-destructive hover:text-white"
+                data-testid={`button-remove-photo-${i}`}
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+              {i > 0 && (
+                <button
+                  type="button"
+                  onClick={() => set("photos", [p, ...(f.photos ?? []).filter((_, j) => j !== i)])}
+                  className="absolute bottom-1 left-1 rounded bg-black/80 px-1.5 py-0.5 text-[10px] font-medium text-foreground ring-1 ring-white/15 transition hover:border-gold hover:text-gold"
+                >
+                  Hacer portada
+                </button>
+              )}
             </div>
           ))}
-          <button onClick={() => fileRef.current?.click()} disabled={uploading > 0} data-testid="button-upload-photos"
+          <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading > 0} data-testid="button-upload-photos"
             className="flex aspect-[4/3] flex-col items-center justify-center gap-1 rounded-md border border-dashed border-gold/40 text-xs text-gold transition hover:bg-gold/5 disabled:opacity-60">
             <Upload className="h-4 w-4" />{uploading > 0 ? `Subiendo ${uploading}…` : "Subir fotos"}
           </button>

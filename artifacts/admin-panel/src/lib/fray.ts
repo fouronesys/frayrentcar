@@ -39,8 +39,21 @@ export function useFileUploader() {
     const { uploadURL, objectPath } = await req.mutateAsync({
       data: { name: file.name, size: file.size, contentType: file.type || "application/octet-stream" },
     });
-    const res = await fetch(uploadURL, { method: "PUT", body: file, headers: { "Content-Type": file.type || "application/octet-stream" } });
-    if (!res.ok) throw new Error("No se pudo subir el archivo");
+    const safeUrl =
+      window.location.protocol === "https:" && uploadURL.startsWith("http://")
+        ? `https://${uploadURL.slice("http://".length)}`
+        : uploadURL;
+    const isSameOrigin = safeUrl.startsWith(window.location.origin) || safeUrl.startsWith("/");
+    const res = await fetch(safeUrl, {
+      method: "PUT",
+      body: file,
+      credentials: isSameOrigin ? "include" : "omit",
+      headers: { "Content-Type": file.type || "application/octet-stream" },
+    });
+    if (!res.ok) {
+      const detail = await res.text().catch(() => "");
+      throw new Error(detail ? `Error ${res.status}: ${detail}` : `No se pudo subir el archivo (HTTP ${res.status})`);
+    }
     return `/api/storage${objectPath}`;
   };
   return { upload };
