@@ -25,6 +25,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AdminBookingInput,
   AdminDashboardSummary,
   AdminSession,
   BookingCreateResult,
@@ -1651,6 +1652,78 @@ export function useListAdminBookings<TData = Awaited<ReturnType<typeof listAdmin
 
 
 
+
+export const getCreateAdminBookingUrl = () => {
+
+
+
+
+  return `/api/admin/bookings`
+}
+
+/**
+ * @summary Create a manual booking from the admin panel (admin)
+ */
+export const createAdminBooking = async (adminBookingInput: AdminBookingInput, options?: Parameters<typeof customFetch>[1]): Promise<BookingWithVehicle> => {
+
+  return customFetch<BookingWithVehicle>(getCreateAdminBookingUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(adminBookingInput)
+  }
+);}
+
+
+
+
+
+export const getCreateAdminBookingMutationKey = () => ['createAdminBooking'] as const;
+
+export const getCreateAdminBookingMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminBooking>>, TError,CreateAdminBookingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAdminBooking>>, TError,CreateAdminBookingMutationVariables, TContext> => {
+
+const mutationKey = getCreateAdminBookingMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAdminBooking>>, CreateAdminBookingMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAdminBooking(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAdminBookingMutationResult = NonNullable<Awaited<ReturnType<typeof createAdminBooking>>>
+    export type CreateAdminBookingMutationBody = BodyType<AdminBookingInput>
+    export type CreateAdminBookingMutationError = ErrorType<ErrorEnvelope>
+    export type CreateAdminBookingMutationVariables = {data: BodyType<AdminBookingInput>}
+
+    /** @summary Create a manual booking from the admin panel (admin) */
+export const useCreateAdminBooking = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminBooking>>, TError,CreateAdminBookingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createAdminBooking>>,
+        TError,
+        CreateAdminBookingMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAdminBookingMutationOptions(options), queryClient);
+    }
 
 export const getUpdateBookingStatusUrl = (id: number,) => {
 

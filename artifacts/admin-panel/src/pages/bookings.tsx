@@ -1,15 +1,29 @@
-import { useState } from "react";
-import { MessageCircle, MapPin, CalendarRange, StickyNote, Phone, Mail } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { addDays, format } from "date-fns";
+import { MessageCircle, MapPin, CalendarRange, StickyNote, Phone, Mail, Plus, CheckCircle2, Ban } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  useListAdminBookings, useUpdateBookingStatus, getListAdminBookingsQueryKey, getGetAdminDashboardQueryKey,
-  type BookingWithVehicle, type BookingStatusUpdateStatus,
+  useListAdminBookings,
+  useCreateAdminBooking,
+  useUpdateBookingStatus,
+  useListVehicles,
+  useGetBusinessSettings,
+  getListAdminBookingsQueryKey,
+  getGetAdminDashboardQueryKey,
+  getListVehiclesQueryKey,
+  type BookingWithVehicle,
+  type BookingStatusUpdateStatus,
+  type AdminBookingInputStatus,
+  type PricingTier,
 } from "@workspace/api-client-react";
 import { Shell, StatusPill, ErrorBox } from "@/components/shell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { usd, fmtDate, STATUS_META, errMsg } from "@/lib/fray";
@@ -20,11 +34,25 @@ const FILTER_LABEL: Record<string, string> = { all: "Todas", pending: "Pendiente
 export default function Bookings() {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
   const [selected, setSelected] = useState<BookingWithVehicle | null>(null);
+  const [creating, setCreating] = useState(false);
   const params = filter === "all" ? undefined : { status: filter };
   const { data, isLoading, isError, refetch } = useListAdminBookings(params);
 
   return (
-    <Shell title="Bandeja de reservas" kicker="Coordinadas por WhatsApp">
+    <Shell
+      title="Bandeja de reservas"
+      kicker="Coordinadas por WhatsApp y manuales"
+      actions={
+        <button
+          onClick={() => setCreating(true)}
+          data-testid="button-new-booking"
+          className="gold-btn flex items-center gap-2 rounded-md px-4 py-2 text-sm font-bold"
+        >
+          <Plus className="h-4 w-4" />
+          <span>Nueva reserva</span>
+        </button>
+      }
+    >
       <div className="mb-5 flex gap-1 overflow-x-auto rounded-lg border border-amber-400/15 bg-[#100e0b]/95 backdrop-blur-xl p-1">
         {FILTERS.map((f) => (
           <button key={f} onClick={() => setFilter(f)} data-testid={`filter-${f}`}
@@ -75,6 +103,12 @@ export default function Bookings() {
           {selected && <BookingDetail key={selected.id} booking={selected} onDone={() => setSelected(null)} />}
         </SheetContent>
       </Sheet>
+
+      <Dialog open={creating} onOpenChange={setCreating}>
+        <DialogContent className="max-h-[92dvh] max-w-2xl overflow-y-auto border-amber-400/15 bg-[#100e0b]/95 backdrop-blur-xl">
+          {creating && <NewBookingDialog onDone={() => setCreating(false)} />}
+        </DialogContent>
+      </Dialog>
     </Shell>
   );
 }
@@ -172,6 +206,349 @@ function Row({ icon: Icon, label, children }: { icon: typeof MapPin; label: stri
     <div className="flex gap-3">
       <Icon className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
       <div><dt className="tick !text-[9px]">{label}</dt><dd>{children}</dd></div>
+    </div>
+  );
+}
+
+function calcDays(start: string, end: string): number {
+  const [sy, sm, sd] = start.split("-").map(Number);
+  const [ey, em, ed] = end.split("-").map(Number);
+  const diff = Math.round((Date.UTC(ey, em - 1, ed) - Date.UTC(sy, sm - 1, sd)) / 86_400_000);
+  return Math.max(1, diff === 0 ? 1 : diff);
+}
+
+function calcAdminQuote(
+  baseDailyUsd: number,
+  days: number,
+  vehicleTiers?: PricingTier[] | null,
+  globalTiers?: PricingTier[] | null,
+) {
+  const source =
+    Array.isArray(vehicleTiers) && vehicleTiers.length > 0
+      ? vehicleTiers
+      : Array.isArray(globalTiers)
+        ? globalTiers
+        : [];
+  const sorted = [...source].sort((a, b) => a.minDays - b.minDays);
+  let applied: PricingTier | null = null;
+  for (const t of sorted) {
+    if (days >= t.minDays) applied = t;
+  }
+  let daily = baseDailyUsd;
+  if (applied) {
+    daily =
+      applied.mode === "discount_percent"
+        ? Number((baseDailyUsd * (1 - applied.value / 100)).toFixed(2))
+        : Number(applied.value.toFixed(2));
+  }
+  return {
+    daily,
+    total: Number((daily * days).toFixed(2)),
+    hasDiscount: daily < baseDailyUsd,
+  };
+}
+
+function NewBookingDialog({ onDone }: { onDone: () => void }) {
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  const create = useCreateAdminBooking();
+  const { data: settings } = useGetBusinessSettings();
+  const allVehicles = useListVehicles();
+
+  const today = format(new Date(), "yyyy-MM-dd");
+  const defaultEnd = format(addDays(new Date(), settings?.minRentalDays ?? 4), "yyyy-MM-dd");
+
+  const [startDate, setStartDate] = useState(today);
+  const [endDate, setEndDate] = useState(defaultEnd);
+  const [vehicleId, setVehicleId] = useState<number | null>(null);
+  const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [customerEmail, setCustomerEmail] = useState("");
+  const [pickupLocation, setPickupLocation] = useState("Oficina Fray Rent Car");
+  const [status, setStatus] = useState<AdminBookingInputStatus>("confirmed");
+  const [customTotal, setCustomTotal] = useState("");
+  const [notes, setNotes] = useState("");
+  const [adminNotes, setAdminNotes] = useState("");
+
+  useEffect(() => {
+    if (settings?.pickupLocations?.length) {
+      setPickupLocation((cur) =>
+        settings.pickupLocations.includes(cur) ? cur : settings.pickupLocations[0],
+      );
+    }
+  }, [settings]);
+
+  const validRange = Boolean(startDate && endDate && endDate >= startDate);
+  const availableQuery = useListVehicles(
+    validRange ? { startDate, endDate } : undefined,
+    { query: { enabled: validRange } },
+  );
+
+  const availableIds = useMemo(
+    () => new Set((availableQuery.data ?? []).map((v) => v.id)),
+    [availableQuery.data],
+  );
+  const days = validRange ? calcDays(startDate, endDate) : 0;
+
+  const selectedVehicle = useMemo(
+    () => (allVehicles.data ?? []).find((v) => v.id === vehicleId) ?? null,
+    [allVehicles.data, vehicleId],
+  );
+  const selectedIsFree = vehicleId !== null && availableIds.has(vehicleId);
+  const selectedQuote = useMemo(
+    () =>
+      selectedVehicle && days > 0
+        ? calcAdminQuote(
+            selectedVehicle.pricePerDayUsd,
+            days,
+            selectedVehicle.pricingTiers,
+            settings?.defaultPricingTiers,
+          )
+        : null,
+    [selectedVehicle, days, settings?.defaultPricingTiers],
+  );
+
+  const submit = () => {
+    if (!validRange) {
+      toast({ title: "Fechas inválidas", description: "La devolución debe ser igual o posterior a la entrega.", variant: "destructive" });
+      return;
+    }
+    if (!vehicleId) {
+      toast({ title: "Selecciona un vehículo", description: "Elige un vehículo disponible para esas fechas.", variant: "destructive" });
+      return;
+    }
+    if (customerName.trim().length < 2 || customerPhone.trim().length < 7) {
+      toast({ title: "Faltan datos del cliente", description: "Nombre y teléfono/WhatsApp son obligatorios.", variant: "destructive" });
+      return;
+    }
+    const parsedCustom = customTotal.trim() ? Number(customTotal) : null;
+    if (parsedCustom !== null && (!(parsedCustom >= 1) || !Number.isFinite(parsedCustom))) {
+      toast({ title: "Total inválido", description: "Ingresa un monto válido en USD o déjalo vacío para usar la tarifa calculada.", variant: "destructive" });
+      return;
+    }
+
+    create.mutate(
+      {
+        data: {
+          vehicleId,
+          customerName: customerName.trim(),
+          customerPhone: customerPhone.trim(),
+          customerEmail: customerEmail.trim() || null,
+          startDate,
+          endDate,
+          pickupLocation: pickupLocation.trim() || "Oficina Fray Rent Car",
+          status,
+          customTotalUsd: parsedCustom,
+          notes: notes.trim(),
+          adminNotes: adminNotes.trim(),
+        },
+      },
+      {
+        onSuccess: (created) => {
+          qc.invalidateQueries({ queryKey: getListAdminBookingsQueryKey() });
+          qc.invalidateQueries({ queryKey: getGetAdminDashboardQueryKey() });
+          qc.invalidateQueries({ queryKey: getListVehiclesQueryKey() });
+          toast({
+            title: `Reserva ${created.bookingCode} creada`,
+            description:
+              status === "confirmed" || status === "active"
+                ? "Las fechas quedaron bloqueadas automáticamente en el calendario."
+                : "Registrada como pendiente.",
+          });
+          onDone();
+        },
+        onError: (e) => toast({ title: "No se pudo crear la reserva", description: errMsg(e), variant: "destructive" }),
+      },
+    );
+  };
+
+  return (
+    <div className="space-y-5">
+      <DialogHeader>
+        <div className="tick">Registro manual + disponibilidad</div>
+        <DialogTitle className="font-display text-2xl">Nueva reserva</DialogTitle>
+      </DialogHeader>
+
+      <div className="space-y-3 rounded-xl border border-gold/25 bg-gold/5 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <span className="tick text-gold">1. Fechas y disponibilidad</span>
+          {validRange && (
+            <span className="font-mono text-xs text-gold">
+              {days} {days === 1 ? "día" : "días"} ·{" "}
+              {availableQuery.isLoading
+                ? "consultando…"
+                : `${availableQuery.data?.length ?? 0} de ${allVehicles.data?.length ?? 0} libres`}
+            </span>
+          )}
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block">
+            <span className="tick mb-1 block !text-[9px]">Entrega</span>
+            <Input
+              type="date"
+              value={startDate}
+              onChange={(e) => {
+                const next = e.target.value;
+                setStartDate(next);
+                if (endDate && next && endDate < next) setEndDate(next);
+              }}
+              className="bg-background font-mono text-sm"
+              data-testid="input-booking-start"
+            />
+          </label>
+          <label className="block">
+            <span className="tick mb-1 block !text-[9px]">Devolución</span>
+            <Input
+              type="date"
+              value={endDate}
+              min={startDate || undefined}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="bg-background font-mono text-sm"
+              data-testid="input-booking-end"
+            />
+          </label>
+        </div>
+
+        <div className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
+          {allVehicles.isLoading ? (
+            <Skeleton className="h-14 bg-muted" />
+          ) : (
+            (allVehicles.data ?? []).map((v) => {
+              const isFree = availableIds.has(v.id);
+              const q = days > 0 ? calcAdminQuote(v.pricePerDayUsd, days, v.pricingTiers, settings?.defaultPricingTiers) : null;
+              const picked = vehicleId === v.id;
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  disabled={!isFree && status !== "pending"}
+                  onClick={() => setVehicleId(v.id)}
+                  data-testid={`pick-vehicle-${v.id}`}
+                  className={cn(
+                    "flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left transition",
+                    picked
+                      ? "border-gold bg-gold/15"
+                      : isFree
+                        ? "border-border bg-background/70 hover:border-gold/50"
+                        : "border-destructive/25 bg-destructive/5 opacity-60",
+                  )}
+                >
+                  {v.photos[0] ? (
+                    <img src={v.photos[0]} alt="" className="h-10 w-14 shrink-0 rounded object-cover" />
+                  ) : (
+                    <div className="h-10 w-14 shrink-0 rounded bg-muted" />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-semibold">{v.name}</div>
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      {isFree ? (
+                        <span className="inline-flex items-center gap-1 text-emerald-400">
+                          <CheckCircle2 className="h-3 w-3" /> Disponible
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-destructive">
+                          <Ban className="h-3 w-3" /> Ocupado en estas fechas
+                        </span>
+                      )}
+                      <span>· {usd(q?.daily ?? v.pricePerDayUsd)}/día</span>
+                    </div>
+                  </div>
+                  {q && (
+                    <div className="text-right">
+                      <div className="font-mono text-sm font-bold text-gold">{usd(q.total)}</div>
+                      {q.hasDiscount && <div className="text-[10px] text-emerald-400">con dto.</div>}
+                    </div>
+                  )}
+                </button>
+              );
+            })
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block">
+          <span className="tick mb-1 block !text-[9px]">Nombre del cliente</span>
+          <Input value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder="Ej: Carlos Pérez" data-testid="input-booking-customer-name" />
+        </label>
+        <label className="block">
+          <span className="tick mb-1 block !text-[9px]">Teléfono / WhatsApp</span>
+          <Input value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} placeholder="Ej: 8095550101" className="font-mono" data-testid="input-booking-customer-phone" />
+        </label>
+        <label className="block">
+          <span className="tick mb-1 block !text-[9px]">Punto de entrega</span>
+          <Input
+            list="pickup-location-options"
+            value={pickupLocation}
+            onChange={(e) => setPickupLocation(e.target.value)}
+            placeholder="Aeropuerto SDQ, Oficina…"
+            data-testid="input-booking-pickup"
+          />
+          <datalist id="pickup-location-options">
+            {(settings?.pickupLocations ?? []).map((loc) => (
+              <option key={loc} value={loc} />
+            ))}
+          </datalist>
+        </label>
+        <label className="block">
+          <span className="tick mb-1 block !text-[9px]">Estado inicial</span>
+          <Select value={status} onValueChange={(v) => setStatus(v as AdminBookingInputStatus)}>
+            <SelectTrigger data-testid="select-booking-status"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="confirmed">Confirmada (bloquea fechas)</SelectItem>
+              <SelectItem value="active">En curso (entregado)</SelectItem>
+              <SelectItem value="pending">Pendiente</SelectItem>
+            </SelectContent>
+          </Select>
+        </label>
+        <label className="block">
+          <span className="tick mb-1 block !text-[9px]">Total acordado USD (opcional)</span>
+          <Input
+            type="number"
+            min={1}
+            step="0.01"
+            value={customTotal}
+            onChange={(e) => setCustomTotal(e.target.value)}
+            placeholder={selectedQuote ? `Automático: $${selectedQuote.total}` : "Calculado automáticamente"}
+            className="font-mono"
+            data-testid="input-booking-custom-total"
+          />
+        </label>
+        <label className="block">
+          <span className="tick mb-1 block !text-[9px]">Correo (opcional)</span>
+          <Input type="email" value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} placeholder="cliente@correo.com" />
+        </label>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block">
+          <span className="tick mb-1 block !text-[9px]">Notas del cliente</span>
+          <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Vuelo, hora de llegada, silla de bebé…" />
+        </label>
+        <label className="block">
+          <span className="tick mb-1 block !text-[9px]">Notas internas</span>
+          <Textarea rows={2} value={adminNotes} onChange={(e) => setAdminNotes(e.target.value)} placeholder="Depósito, acuerdo especial…" />
+        </label>
+      </div>
+
+      {vehicleId && !selectedIsFree && status !== "pending" && (
+        <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+          El vehículo seleccionado está ocupado en estas fechas. Elige otro disponible o guarda como Pendiente.
+        </div>
+      )}
+
+      <div className="flex justify-end gap-2 border-t border-border pt-4">
+        <button type="button" onClick={onDone} className="rounded-md border border-border px-4 py-2 text-sm">Cancelar</button>
+        <button
+          type="button"
+          onClick={submit}
+          disabled={create.isPending}
+          data-testid="button-submit-new-booking"
+          className="gold-btn rounded-md px-5 py-2 text-sm font-bold disabled:opacity-50"
+        >
+          {create.isPending ? "Guardando…" : "Guardar reserva"}
+        </button>
+      </div>
     </div>
   );
 }

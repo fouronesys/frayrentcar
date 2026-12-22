@@ -644,6 +644,58 @@ export const ListAdminBookingsResponse = zod.array(ListAdminBookingsResponseItem
 
 
 /**
+ * @summary Create a manual booking from the admin panel (admin)
+ */
+export const createAdminBookingBodyCustomerNameMin = 2;
+
+export const createAdminBookingBodyCustomerPhoneMin = 7;
+
+export const createAdminBookingBodyPickupLocationMin = 2;
+
+export const createAdminBookingBodyCustomTotalUsdMin = 1;
+
+
+
+export const CreateAdminBookingBody = zod.object({
+  "vehicleId": zod.int(),
+  "customerName": zod.string().min(createAdminBookingBodyCustomerNameMin),
+  "customerPhone": zod.string().min(createAdminBookingBodyCustomerPhoneMin),
+  "customerEmail": zod.string().nullish(),
+  "startDate": zod.string(),
+  "endDate": zod.string(),
+  "pickupLocation": zod.string().min(createAdminBookingBodyPickupLocationMin),
+  "notes": zod.string().optional(),
+  "adminNotes": zod.string().optional(),
+  "status": zod.enum(['pending', 'confirmed', 'active']).optional(),
+  "customTotalUsd": zod.number().min(createAdminBookingBodyCustomTotalUsdMin).nullish()
+})
+
+export const CreateAdminBookingResponse = zod.object({
+  "id": zod.int(),
+  "bookingCode": zod.string(),
+  "vehicleId": zod.int(),
+  "vehicleName": zod.string(),
+  "vehiclePhoto": zod.string().nullable(),
+  "customerName": zod.string(),
+  "customerPhone": zod.string(),
+  "customerEmail": zod.string().nullish(),
+  "startDate": zod.string(),
+  "endDate": zod.string(),
+  "totalDays": zod.int(),
+  "pricePerDayUsd": zod.number(),
+  "totalUsd": zod.number(),
+  "pickupLocation": zod.string(),
+  "notes": zod.string(),
+  "status": zod.enum(['pending', 'confirmed', 'active', 'completed', 'cancelled']),
+  "adminNotes": zod.string(),
+  "pushToken": zod.string().nullish(),
+  "whatsappUrl": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
  * @summary Update booking status and trigger customer push notification (admin)
  */
 export const UpdateBookingStatusParams = zod.object({

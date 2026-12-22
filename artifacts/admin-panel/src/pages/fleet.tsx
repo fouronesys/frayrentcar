@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { Plus, Pencil, Trash2, CalendarX2, Star, Upload, X, Search, CarFront, Users, Cog, Fuel } from "lucide-react";
+import { Plus, Pencil, Trash2, CalendarX2, CalendarSearch, Star, Upload, X, Search, CarFront, Users, Cog, Fuel } from "lucide-react";
 import { addDays, format } from "date-fns";
 import { es } from "date-fns/locale";
 import { useQueryClient } from "@tanstack/react-query";
@@ -31,17 +31,26 @@ export default function Fleet() {
   const del = useDeleteVehicle();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("all");
+  const [availStart, setAvailStart] = useState("");
+  const [availEnd, setAvailEnd] = useState("");
   const [editing, setEditing] = useState<Vehicle | "new" | null>(null);
   const [calendarFor, setCalendarFor] = useState<Vehicle | null>(null);
   const [deleting, setDeleting] = useState<Vehicle | null>(null);
+
+  const hasValidRange = Boolean(availStart && availEnd && availEnd >= availStart);
+  const availableQuery = useListVehicles(
+    hasValidRange ? { startDate: availStart, endDate: availEnd } : undefined,
+    { query: { enabled: hasValidRange } },
+  );
+  const activeSource = hasValidRange ? availableQuery.data : data;
 
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: getListVehiclesQueryKey() });
     qc.invalidateQueries({ queryKey: getGetAdminDashboardQueryKey() });
   };
 
-  const list = useMemo(() => (data ?? []).filter((v) =>
-    (cat === "all" || v.category === cat) && `${v.name} ${v.brand} ${v.model}`.toLowerCase().includes(q.toLowerCase())), [data, q, cat]);
+  const list = useMemo(() => (activeSource ?? []).filter((v) =>
+    (cat === "all" || v.category === cat) && `${v.name} ${v.brand} ${v.model}`.toLowerCase().includes(q.toLowerCase())), [activeSource, q, cat]);
 
   const toggle = (v: Vehicle, patch: Partial<Pick<Vehicle, "isAvailable" | "isFeatured">>) =>
     update.mutate({ id: v.id, data: patch }, {
@@ -52,6 +61,60 @@ export default function Fleet() {
   return (
     <Shell title="Flota y disponibilidad" kicker={data ? `${data.length} vehículos · tarifas en USD` : "Tarifas en USD"}
       actions={<button onClick={() => setEditing("new")} data-testid="button-new-vehicle" className="gold-btn flex items-center gap-2 rounded-md px-4 py-2 text-sm font-bold"><Plus className="h-4 w-4" /><span className="hidden sm:inline">Nuevo vehículo</span></button>}>
+      <div className="mb-4 rounded-xl border border-amber-400/20 bg-[#100e0b]/95 p-3.5">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
+          <div className="flex items-center gap-2 text-sm font-medium text-gold lg:pb-2">
+            <CalendarSearch className="h-4 w-4 shrink-0" />
+            <span>Buscar disponibilidad</span>
+          </div>
+          <div className="grid flex-1 grid-cols-2 gap-2 sm:max-w-md">
+            <div>
+              <span className="tick mb-1 block !text-[9px]">Desde</span>
+              <Input
+                type="date"
+                value={availStart}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setAvailStart(next);
+                  if (availEnd && next && availEnd < next) setAvailEnd(next);
+                }}
+                className="bg-background font-mono text-xs"
+                data-testid="input-fleet-avail-start"
+              />
+            </div>
+            <div>
+              <span className="tick mb-1 block !text-[9px]">Hasta</span>
+              <Input
+                type="date"
+                value={availEnd}
+                min={availStart || undefined}
+                onChange={(e) => setAvailEnd(e.target.value)}
+                className="bg-background font-mono text-xs"
+                data-testid="input-fleet-avail-end"
+              />
+            </div>
+          </div>
+          {hasValidRange && (
+            <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
+              <span className="rounded-md border border-gold/30 bg-gold/10 px-2.5 py-1.5 text-xs font-medium text-gold">
+                {availableQuery.isLoading
+                  ? "Consultando…"
+                  : `${availableQuery.data?.length ?? 0} de ${data?.length ?? 0} libres (${fmtDate(availStart, "d MMM")} → ${fmtDate(availEnd, "d MMM")})`}
+              </span>
+              <button
+                type="button"
+                onClick={() => { setAvailStart(""); setAvailEnd(""); }}
+                className="flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs text-muted-foreground transition hover:border-gold/40 hover:text-foreground"
+                data-testid="button-clear-fleet-avail"
+              >
+                <X className="h-3.5 w-3.5" />
+                Limpiar
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
       <div className="mb-5 flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

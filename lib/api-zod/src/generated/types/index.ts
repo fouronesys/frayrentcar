@@ -6,6 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './adminBookingInput';
+export * from './adminBookingInputStatus';
 export * from './adminDashboardSummary';
 export * from './adminSession';
 export * from './booking';

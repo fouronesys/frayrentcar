@@ -11,6 +11,7 @@ import {
 } from "@workspace/db";
 import {
   CreateBookingBody,
+  CreateAdminBookingBody,
   LookupBookingsQueryParams,
   LookupBookingsResponse,
   ListAdminBookingsQueryParams,
@@ -289,6 +290,114 @@ router.get(
     );
 
     res.json(ListAdminBookingsResponse.parse(formatted));
+  },
+);
+
+router.post(
+  "/admin/bookings",
+  requireAdminAuth,
+  async (req, res): Promise<void> => {
+    const parsed = CreateAdminBookingBody.safeParse(req.body);
+    if (!parsed.success) {
+      req.log.warn(
+        { errors: parsed.error.message },
+        "Invalid admin booking payload",
+      );
+      res.status(400).json({ error: parsed.error.message });
+      return;
+    }
+
+    const data = parsed.data;
+    if (!isValidDateString(data.startDate) || !isValidDateString(data.endDate)) {
+      res
+        .status(400)
+        .json({ error: "Las fechas deben tener formato YYYY-MM-DD válido" });
+      return;
+    }
+    if (data.endDate < data.startDate) {
+      res.status(400).json({
+        error: "La fecha de devolución no puede ser anterior a la de entrega",
+      });
+      return;
+    }
+
+    const [vehicle] = await db
+      .select()
+      .from(vehiclesTable)
+      .where(eq(vehiclesTable.id, data.vehicleId));
+
+    if (!vehicle) {
+      res.status(404).json({ error: "Vehículo no encontrado" });
+      return;
+    }
+
+    const status = data.status ?? "confirmed";
+    if (status === "confirmed" || status === "active") {
+      const conflict = await hasDateConflict(
+        vehicle.id,
+        data.startDate,
+        data.endDate,
+      );
+      if (conflict) {
+        res.status(409).json({
+          error:
+            "Este vehículo ya tiene una reserva confirmada o bloqueo manual en esas fechas. Elige otro vehículo o rango.",
+        });
+        return;
+      }
+    }
+
+    const settings = await getOrCreateBusinessSettings();
+    const totalDays = calculateRentalDays(data.startDate, data.endDate);
+    const quote = calculateRentalQuote(
+      vehicle.pricePerDayUsd,
+      totalDays,
+      vehicle.pricingTiers,
+      settings.defaultPricingTiers,
+    );
+
+    const hasCustomTotal =
+      typeof data.customTotalUsd === "number" &&
+      Number.isFinite(data.customTotalUsd) &&
+      data.customTotalUsd > 0;
+    const totalUsd = hasCustomTotal
+      ? Number(data.customTotalUsd!.toFixed(2))
+      : quote.totalUsd;
+    const pricePerDayUsd = hasCustomTotal
+      ? Number((totalUsd / Math.max(1, totalDays)).toFixed(2))
+      : quote.effectiveDailyUsd;
+
+    const bookingCode = generateBookingCode();
+
+    const [created] = await db
+      .insert(bookingsTable)
+      .values({
+        bookingCode,
+        vehicleId: vehicle.id,
+        customerName: data.customerName.trim(),
+        customerPhone: data.customerPhone.trim(),
+        customerEmail: data.customerEmail?.trim() || null,
+        startDate: data.startDate,
+        endDate: data.endDate,
+        totalDays,
+        pricePerDayUsd,
+        totalUsd,
+        pickupLocation: data.pickupLocation.trim(),
+        notes: data.notes?.trim() ?? "",
+        status,
+        adminNotes: data.adminNotes?.trim() ?? "",
+        pushToken: null,
+      })
+      .returning();
+
+    const formatted = formatBookingWithVehicle(
+      created,
+      vehicle,
+      settings,
+      "customer",
+    );
+
+    res.status(201).json(UpdateBookingStatusResponse.parse(formatted));
   },
 );
 

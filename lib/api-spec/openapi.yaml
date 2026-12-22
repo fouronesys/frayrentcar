@@ -498,6 +498,47 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
+    post:
+      operationId: createAdminBooking
+      tags: [bookings, admin]
+      summary: Create a manual booking from the admin panel (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminBookingInput"
+      responses:
+        "201":
+          description: Manual booking created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingWithVehicle"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Vehicle not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          description: Selected dates overlap with another confirmed booking or manual block
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
 
   /admin/bookings/{id}:
     patch:
@@ -1204,6 +1245,44 @@ components:
           type: string
         notifyCustomer:
           type: boolean
+
+    AdminBookingInput:
+      type: object
+      required:
+        - vehicleId
+        - customerName
+        - customerPhone
+        - startDate
+        - endDate
+        - pickupLocation
+      properties:
+        vehicleId:
+          type: integer
+        customerName:
+          type: string
+          minLength: 2
+        customerPhone:
+          type: string
+          minLength: 7
+        customerEmail:
+          type: ["string", "null"]
+        startDate:
+          type: string
+        endDate:
+          type: string
+        pickupLocation:
+          type: string
+          minLength: 2
+        notes:
+          type: string
+        adminNotes:
+          type: string
+        status:
+          type: string
+          enum: [pending, confirmed, active]
+        customTotalUsd:
+          type: ["number", "null"]
+          minimum: 1
 
     PushDevice:
       type: object

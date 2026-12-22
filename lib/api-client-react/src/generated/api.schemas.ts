@@ -378,6 +378,37 @@ export interface BookingStatusUpdate {
   notifyCustomer?: boolean;
 }
 
+export type AdminBookingInputStatus = typeof AdminBookingInputStatus[keyof typeof AdminBookingInputStatus];
+
+
+export const AdminBookingInputStatus = {
+  pending: 'pending',
+  confirmed: 'confirmed',
+  active: 'active',
+} as const;
+
+export interface AdminBookingInput {
+  vehicleId: number;
+  /** @minLength 2 */
+  customerName: string;
+  /** @minLength 7 */
+  customerPhone: string;
+  /** @nullable */
+  customerEmail?: string | null;
+  startDate: string;
+  endDate: string;
+  /** @minLength 2 */
+  pickupLocation: string;
+  notes?: string;
+  adminNotes?: string;
+  status?: AdminBookingInputStatus;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  customTotalUsd?: number | null;
+}
+
 export type PushDevicePlatform = typeof PushDevicePlatform[keyof typeof PushDevicePlatform];
 
 
