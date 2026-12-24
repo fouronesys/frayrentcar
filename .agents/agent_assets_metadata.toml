@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "-tZAjHOogyJSeTbbiRdLs"
+uri = "file://docs/STORES_PUBLISH.md"
+type = "text"
+title = "Guía de publicación en App Store y Google Play"
+description = "Requisitos, textos de las fichas, imágenes, formularios de privacidad y pasos de envío para Fray Rent Car."
+logical_id = "d20fbf24-fc85-4134-9e0a-1a8439a13bb6"
+content_hash = "sha256:9bdc035a04b05c85289600238bb33cd4fa7c61599bcfbb23eb9cee4d2798c817"
+size = 8950
+mtime_ms = 1798153991371
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:de5ee69d-dd89-42ac-bc6c-f43a1864bdb9/d20fbf24-fc85-4134-9e0a-1a8439a13bb6/5b98533c-0f2f-4283-9ece-efd6d4f59904"
+storage_version_token = "1798153996621496"
+content_type = "text/markdown"
