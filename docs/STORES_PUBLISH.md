@@ -1,119 +1,181 @@
-# Guía de Publicación en Google Play Store y Apple App Store — Fray Rent Car
+# Fray Rent Car — Publicación en App Store y Google Play
 
-Esta guía detalla paso a paso cómo compilar y publicar la aplicación nativa de **Fray Rent Car** (`com.frayrentcar.app`) usando **Expo Application Services (EAS)** apuntando al backend en `https://frayrentcar.com`.
+Revisado: diciembre 2026.
 
----
+## 0. Resolver ANTES de enviar a revisión
 
-## 1. Requisitos previos (cuentas del propietario)
+| # | Pendiente | Por qué importa |
+|---|---|---|
+| 1 | **Android: configurar Firebase (FCM)**. La app no tiene `google-services.json`. | Sin él las notificaciones push no funcionan en Android. |
+| 2 | **Subir al repositorio el `projectId` de EAS** que está solo en tu Mac (`git diff artifacts/mobile/app.json`). | Evita los choques al hacer `git pull`. No es una clave secreta. |
+| 3 | **Promociones push**: el panel permite enviar campañas, pero la app no pide consentimiento específico para publicidad ni ofrece darse de baja, y la política de privacidad solo menciona avisos operativos. | Apple (norma 4.5.4) lo exige. Hasta corregirlo, no envíes promociones. |
+| 4 | **Consulta de reservas sin verificación**: quien conozca el teléfono de un cliente puede ver sus reservas. | Riesgo de privacidad real; conviene exigir teléfono + código. |
+| 5 | **`eas.json` tiene datos de ejemplo** en `submit.production.ios`. | `eas submit` de iOS falla hasta poner los reales o quitar esas tres líneas. |
+| 6 | **Confirmar "Seguro incluido"**: tener claras las condiciones de cobertura. | La ficha y la app lo anuncian. |
 
-Antes de subir la app a las tiendas necesitarás:
-1. **Cuenta de Expo (gratuita):** Regístrate en [expo.dev](https://expo.dev).
-2. **Google Play Console (Android):** Cuenta de desarrollador ($25 USD pago único) en [play.google.com/console](https://play.google.com/console).
-3. **Apple Developer Program (iOS):** Membresía ($99 USD/año) en [developer.apple.com](https://developer.apple.com).
-4. **Backend en producción activo:** `https://frayrentcar.com/api/healthz` y `https://frayrentcar.com/privacy` respondiendo correctamente (ver `docs/CAPROVER_DEPLOY.md`).
+## 1. Cuentas
 
----
+| Cuenta | Costo | Notas |
+|---|---|---|
+| Expo (expo.dev) | Gratis (con límite de builds) | |
+| Apple Developer Program | US$99 al año | Como empresa pide número D-U-N-S; como persona, sale tu nombre como vendedor. |
+| Google Play Console | US$25 una sola vez | Como empresa pide D-U-N-S. |
 
-## 2. Configurar EAS CLI en tu computadora
+**Importante (Google):** una cuenta **personal** creada después del 13/11/2023 debe hacer una prueba cerrada con **mínimo 12 testers durante 14 días seguidos** antes de poder publicar en producción. Las cuentas de organización no tienen este requisito.
 
-Clona el repositorio en tu máquina (o abre una terminal dentro de `artifacts/mobile`) y ejecuta:
+Si vas a distribuir en la Unión Europea (por ejemplo España), Apple pide declarar tu estado de **comerciante (DSA)** en App Store Connect > Business.
+
+## 2. Datos técnicos (ya configurados)
+
+| Campo | Valor |
+|---|---|
+| Nombre | Fray Rent Car |
+| Bundle ID (iOS) / Package (Android) | `com.frayrentcar.app` |
+| SKU (iOS) | `frayrentcar-ios` |
+| Versión | `1.1.0` |
+| Build iOS / versionCode Android | `2` / `2` |
+| Orientación | Vertical |
+| iPad | No soportado |
+| Permisos | Notificaciones |
+| Cifrado (iOS) | `ITSAppUsesNonExemptEncryption: false` |
+| Servidor | `https://frayrentcar.com` |
+| Expo SDK | 58 |
+
+Requisitos vigentes: Apple pide compilar con Xcode 26 / SDK iOS 26 o superior; Google pide apuntar a Android 16 (API 36). En el registro del build en EAS confirma ambas cosas.
+
+`autoIncrement` está apagado: **en cada subida nueva hay que aumentar** `buildNumber` y `versionCode` en `app.json`.
+
+## 3. Textos para las fichas
+
+**Nombre (máx. 30):** `Fray Rent Car`
+
+**Subtítulo iOS (máx. 30):** `Alquiler de vehículos en RD`
+
+**Descripción corta Android (máx. 80):** `Alquila autos en República Dominicana. Precios en USD y reserva por WhatsApp.`
+
+**Texto promocional iOS (máx. 170):** `Alquila tu vehículo en República Dominicana con seguro incluido, entrega en aeropuertos y atención 24/7.`
+
+**Palabras clave iOS (máx. 100):** `alquiler,carros,autos,rent car,vehiculos,dominicana,aeropuerto,punta cana,santo domingo,suv`
+
+**Descripción completa:**
+
+```
+Fray Rent Car: alquiler de vehículos en República Dominicana.
+
+• Flota con fotos reales, especificaciones y tarifa diaria en USD.
+• Seguro incluido.
+• Descuentos por alquileres de varios días, según el vehículo.
+• Elige tus fechas y envía tu solicitud por WhatsApp. Nuestro equipo confirma la disponibilidad o te ofrece una opción similar.
+• Entrega en oficina, a domicilio y en aeropuertos (SDQ, PUJ, STI).
+• Consulta tus solicitudes y recibe avisos sobre tu reserva.
+• Atención 24/7.
+
+La reserva mínima es de varios días y se indica en la app. Los requisitos y el pago se coordinan directamente con nuestro equipo.
+```
+
+| Campo | Valor |
+|---|---|
+| Categoría | Viajes (Apple: Travel · Google: Viajes y guías locales) |
+| Idioma principal | Español (Latinoamérica) |
+| Precio | Gratis |
+| Privacidad | `https://frayrentcar.com/privacy` |
+| Soporte | `https://frayrentcar.com/contact` |
+| Marketing | `https://frayrentcar.com` |
+| Teléfono | +1 (809) 884-8355 |
+| Correo de contacto | **Falta: pon uno real** (Google lo publica) |
+| Copyright | `2026 Fray Rent Car` |
+
+## 4. Imágenes
+
+| Recurso | Tamaño | Estado |
+|---|---|---|
+| Ícono iOS | 1024×1024, sin transparencia | Listo (`artifacts/mobile/assets/images/icon.png`) |
+| Ícono Google Play | 512×512 PNG | Falta |
+| Gráfico destacado Google | 1024×500, sin transparencia | Falta |
+| Capturas iPhone | 1206×2622 (pantalla 6.3"), 1 a 10, sin transparencia | Falta |
+| Capturas Android | 1080×1920, mínimo 2 (recomendado 4 o más) | Falta |
+
+Capturas sugeridas: flota, detalle del vehículo, calendario con precio, mis reservas, contacto. No uses datos de clientes reales.
+
+## 5. Formularios de privacidad
+
+### Apple — App Privacy
+Rastreo (tracking): **No**.
+
+| Dato | Uso | Vinculado al usuario |
+|---|---|---|
+| Nombre | Funcionalidad de la app | Sí |
+| Número de teléfono | Funcionalidad de la app | Sí |
+| ID del dispositivo (token push) | Funcionalidad de la app | Sí |
+| Otro contenido del usuario (notas de la reserva) | Funcionalidad de la app | Sí |
+
+### Google — Seguridad de los datos
+- Recopila datos: **Sí**. Comparte con terceros: **No** (Expo/Apple/Google solo entregan las notificaciones como proveedores).
+- Cifrado en tránsito: **Sí**. Puede pedir eliminación: **Sí** (WhatsApp).
+- Información personal: **Nombre** y **Teléfono** (obligatorios para reservar).
+- IDs de dispositivo: **token push** (opcional).
+- Otro contenido generado por el usuario: **notas** (opcional).
+- Finalidad: funcionalidad de la app. Si activas promociones, añade comunicaciones del desarrollador y marketing.
+
+### Otras declaraciones de Google (Contenido de la app)
+- Anuncios: No.
+- Acceso a la app: todo disponible sin iniciar sesión.
+- Público objetivo: 18 años o más.
+- Clasificación de contenido: cuestionario IARC, sin contenido sensible.
+- Funciones financieras, de salud, gubernamentales o de noticias: Ninguna.
+
+### Apple — Clasificación por edad
+Responde "No/Ninguno" a violencia, contenido sexual, juegos de azar, etc.
+
+### Nota para el revisor de Apple (campo "Review Notes", en inglés)
+
+```
+Fray Rent Car is a car rental company in the Dominican Republic. No account or login is required.
+To test: open a vehicle, select at least 4 days on the calendar, enter a name and phone number, and submit. The app records a rental request and opens WhatsApp so our staff can confirm it.
+Payments are for a physical service (vehicle rental) and are arranged outside the app. The app sells no digital content.
+```
+
+Marca "Sign-in required: No". Si el mínimo de días cambia en Ajustes, actualiza la nota.
+
+## 6. Notificaciones
+
+**iOS:** en el primer `eas build`, acepta que EAS cree la **Apple Push Notifications key**.
+
+**Android:**
+1. En console.firebase.google.com crea un proyecto y añade una app Android `com.frayrentcar.app`.
+2. Descarga `google-services.json` y ponlo en `artifacts/mobile/`.
+3. En `app.json`, dentro de `android`: `"googleServicesFile": "./google-services.json"`.
+4. En Firebase > Configuración > Cuentas de servicio, genera una clave privada.
+5. `eas credentials` > Android > production > Google Service Account > subir la clave para **FCM V1**. Esa clave es secreta: **no la subas al repositorio**.
+
+## 7. Compilar y subir
 
 ```bash
+cd ~/frayrentcar && git stash && git pull && git stash pop
+cd artifacts/mobile
 npm install -g eas-cli
 eas login
-cd artifacts/mobile
-eas init
+eas build --platform all --profile production
 ```
 
-> `eas init` vinculará el proyecto con tu cuenta de Expo y agregará automáticamente `extra.eas.projectId` dentro de `artifacts/mobile/app.json`.
+Acepta que EAS genere el Keystore (Android) y el certificado y perfil (iOS). Guarda un respaldo del Keystore con `eas credentials`.
 
----
+### Apple
+1. App Store Connect > Apps > "+" > Nueva app (nombre, idioma, Bundle ID, SKU).
+2. `eas submit --platform ios --latest`
+3. Prueba en TestFlight en un iPhone real.
+4. Completa ficha, capturas, privacidad, edad y notas; elige el build y envía a revisión.
 
-## 3. Compilar versión de prueba interna (opcional pero recomendada)
+### Google
+1. Play Console > Crear app (nombre, idioma, App, Gratis).
+2. Completa "Contenido de la app" y la ficha.
+3. **La primera vez** sube el `.aab` a mano en Pruebas internas. Para automatizar después hace falta una cuenta de servicio con acceso a Play (`eas submit --platform android --latest`, que envía a la pista interna como borrador).
+4. Cuenta personal nueva: prueba cerrada (12 testers, 14 días) y luego "Solicitar acceso a producción".
+5. Publica en Producción y elige países.
 
-Para probar la app en tu propio Android antes de subirla a Google Play (genera un `.apk` instalable directamente):
-
-```bash
-cd artifacts/mobile
-eas build --platform android --profile preview
-```
-
-Al terminar, EAS te entregará un enlace directo con código QR para instalar el `.apk` en tu teléfono y verificar que carga la flota desde `https://frayrentcar.com`.
-
----
-
-## 4. Compilar para Producción (Google Play y App Store)
-
-### Android (`.aab` — Android App Bundle)
-```bash
-cd artifacts/mobile
-eas build --platform android --profile production
-```
-- EAS genera y gestiona automáticamente tu Keystore de firma (elige **Yes** cuando pregunte si deseas crear un nuevo Android Keystore).
-- Al finalizar, obtendrás un archivo `.aab` listo para Google Play Console.
-
-### iOS (`.ipa` — App Store)
-```bash
-cd artifacts/mobile
-eas build --platform ios --profile production
-```
-- EAS te pedirá iniciar sesión con tu Apple ID de desarrollador y generará automáticamente el certificado de distribución y el Provisioning Profile para `com.frayrentcar.app`.
-- Nota: No necesitas una Mac para compilar con EAS Build; todo se compila en los servidores de Expo en la nube.
-
----
-
-## 5. Subir a Google Play Store y Apple App Store
-
-### Google Play Store (Android)
-1. En **Google Play Console**, crea una nueva app:
-   - **Nombre:** `Fray Rent Car`
-   - **Idioma predeterminado:** Español (Latinoamérica)
-   - **Tipo:** App · **Gratuita**
-2. En **Política de privacidad**, coloca: `https://frayrentcar.com/privacy`.
-3. Sube tu `.aab` en **Pruebas internas** (o **Producción**) manualmente desde el navegador **o** automáticamente con:
-   ```bash
-   eas submit --platform android --profile production
-   ```
-4. Completa la ficha de Play Store, capturas de pantalla (mínimo 2 capturas de teléfono en vertical) y el cuestionario de **Seguridad de datos** (ver sección 6).
-5. Envía a revisión. (Si es una cuenta personal nueva de Google Play, recuerda que Google exige una prueba cerrada con testers antes de pasar a producción).
-
-### Apple App Store (iOS)
-1. En **App Store Connect**, crea una nueva app con Bundle ID `com.frayrentcar.app`, nombre `Fray Rent Car` y SKU `frayrentcar-ios`.
-2. Actualiza `appleId`, `ascAppId` y `appleTeamId` en `artifacts/mobile/eas.json` (sección `submit.production.ios`).
-3. Envía la compilación directamente a TestFlight / App Store Connect:
-   ```bash
-   eas submit --platform ios --profile production
-   ```
-4. En App Store Connect, selecciona la compilación subida, pega los textos de la ficha y la URL de privacidad (`https://frayrentcar.com/privacy`), sube las capturas de iPhone (6.7" / 6.5") y envía a revisión.
-
----
-
-## 6. Textos listos para las fichas de Play Store y App Store
-
-- **Nombre de la app:** `Fray Rent Car`
-- **Subtítulo (iOS, máx. 30 caracteres):** `Alquiler de vehículos en RD`
-- **Descripción corta (Android, máx. 80 caracteres):** `Alquila vehículos en República Dominicana. Precios en USD y reserva por WhatsApp.`
-- **Descripción completa:**
-  > Explora la flota oficial de Fray Rent Car (@fray_rentcar) en República Dominicana con disponibilidad real en calendario, tarifas claras en USD y reserva inmediata por WhatsApp.
-  >
-  > • Catálogo actualizado con fotos reales, especificaciones y tarifa diaria en USD.
-  > • Calendario interactivo por vehículo para consultar días disponibles en tiempo real.
-  > • Solicitud rápida sin contraseñas ni formularios largos: elige tus fechas, punto de entrega (oficina o aeropuertos SDQ, PUJ, STI, POP, LRM) y coordina directo por WhatsApp.
-  > • Seguimiento de tus solicitudes y notificaciones push sobre el estado de tu reserva.
-  > • Atención 24/7 en República Dominicana.
-- **Categoría:** Viajes y guías locales (`Travel & Local` / `Travel`)
-- **URL de Política de Privacidad:** `https://frayrentcar.com/privacy`
-- **URL de Soporte / Marketing:** `https://frayrentcar.com`
-
----
-
-## 7. Respuestas para Seguridad de Datos (Google Play) y Privacidad (Apple)
-
-- **¿Recopila datos del usuario?** Sí:
-  - **Nombre** y **Número de teléfono** → Propósito: *Funcionalidad de la app* (coordinar la reserva). No vinculados a publicidad ni compartidos con terceros.
-  - **ID del dispositivo (token push opcional)** → Propósito: *Funcionalidad de la app* (enviar avisos de estado de reserva).
-- **¿Recopila documentos de identidad o datos financieros en la app?** **No.** (Se coordinan fuera de la app por WhatsApp).
-- **¿Usa rastreo publicitario (IDFA / ATT)?** **No.**
-- **¿Los datos se transmiten cifrados?** **Sí** (HTTPS/TLS).
-- **¿El usuario puede solicitar eliminación de datos?** **Sí** (vía WhatsApp `+1 (809) 884-8355`, documentado en `https://frayrentcar.com/privacy`).
-- **Encriptación de exportación (iOS):** Ya configurado como `ITSAppUsesNonExemptEncryption: false` en `app.json`.
+## 8. Prueba final en teléfono real
+- [ ] Se ven las fotos de la flota.
+- [ ] Reserva completa abre WhatsApp con los datos correctos.
+- [ ] La reserva aparece en el panel admin.
+- [ ] Al confirmarla llega la notificación (iOS y Android).
+- [ ] La política de privacidad abre desde Contacto.
