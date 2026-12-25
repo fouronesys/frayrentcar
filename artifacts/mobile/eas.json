@@ -42,11 +42,7 @@
         "track": "internal",
         "releaseStatus": "draft"
       },
-      "ios": {
-        "appleId": "TU_APPLE_ID@ejemplo.com",
-        "ascAppId": "TU_APP_STORE_CONNECT_APP_ID",
-        "appleTeamId": "TU_APPLE_TEAM_ID"
-      }
+      "ios": {}
     }
   }
 }

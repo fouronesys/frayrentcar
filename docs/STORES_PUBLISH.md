@@ -9,8 +9,7 @@ Revisado: diciembre 2026.
 | 1 | **Claves push en expo.dev**: subir FCM V1 (Android) y confirmar la APNs key (iOS). Ver sección 6. | Sin ellas las notificaciones no llegan. |
 | 2 | **Promociones push**: el panel permite enviar campañas, pero la app no pide consentimiento específico para publicidad ni ofrece darse de baja, y la política de privacidad solo menciona avisos operativos. | Apple (norma 4.5.4) lo exige. Hasta corregirlo, no envíes promociones. |
 | 3 | **Consulta de reservas sin verificación**: quien conozca el teléfono de un cliente puede ver sus reservas. | Riesgo de privacidad real; conviene exigir teléfono + código. |
-| 4 | **`eas.json` tiene datos de ejemplo** en `submit.production.ios`. | `eas submit` de iOS falla hasta poner los reales o quitar esas tres líneas. |
-| 5 | **Confirmar "Seguro incluido"**: tener claras las condiciones de cobertura. | La ficha y la app lo anuncian. |
+| 4 | **Confirmar "Seguro incluido"**: tener claras las condiciones de cobertura. | La ficha y la app lo anuncian. |
 
 ## 1. Cuentas
 
@@ -86,15 +85,16 @@ La reserva mínima es de varios días y se indica en la app. Los requisitos y el
 
 ## 4. Imágenes
 
-| Recurso | Tamaño | Estado |
+| Recurso | Tamaño | Carpeta del paquete |
 |---|---|---|
-| Ícono iOS | 1024×1024, sin transparencia | Listo (`artifacts/mobile/assets/images/icon.png`) |
-| Ícono Google Play | 512×512 PNG | Falta |
-| Gráfico destacado Google | 1024×500, sin transparencia | Falta |
-| Capturas iPhone | 1206×2622 (pantalla 6.3"), 1 a 10, sin transparencia | Falta |
-| Capturas Android | 1080×1920, mínimo 2 (recomendado 4 o más) | Falta |
+| Capturas iPhone 6.3" | 1206×2622 | `apple-iphone-6.3/` |
+| Capturas iPhone 6.9" | 1290×2796 | `apple-iphone-6.9/` |
+| Capturas Android | 1080×1920 | `google-telefono/` |
+| Gráfico destacado Google | 1024×500 | `google-grafico-destacado-1024x500.png` |
+| Ícono Google | 512×512 | `google-icono-512x512.png` |
+| Ícono Apple | 1024×1024 | `apple-icono-1024x1024.png` (también va dentro del build) |
 
-Capturas sugeridas: flota, detalle del vehículo, calendario con precio, mis reservas, contacto. No uses datos de clientes reales.
+Se regeneran con `node scripts/store-assets/capture.mjs && node scripts/store-assets/compose.mjs` (en Replit). Las capturas salen de la versión web de frayrentcar.com; compáralas con TestFlight antes de enviar.
 
 ## 5. Formularios de privacidad
 

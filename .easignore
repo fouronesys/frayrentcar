@@ -10,3 +10,4 @@ artifacts/mockup-sandbox/
 .local/
 .agents/
 *.log
+/store-assets/
