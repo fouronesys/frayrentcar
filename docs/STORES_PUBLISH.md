@@ -6,12 +6,11 @@ Revisado: diciembre 2026.
 
 | # | Pendiente | Por qué importa |
 |---|---|---|
-| 1 | **Android: configurar Firebase (FCM)**. La app no tiene `google-services.json`. | Sin él las notificaciones push no funcionan en Android. |
-| 2 | **Subir al repositorio el `projectId` de EAS** que está solo en tu Mac (`git diff artifacts/mobile/app.json`). | Evita los choques al hacer `git pull`. No es una clave secreta. |
-| 3 | **Promociones push**: el panel permite enviar campañas, pero la app no pide consentimiento específico para publicidad ni ofrece darse de baja, y la política de privacidad solo menciona avisos operativos. | Apple (norma 4.5.4) lo exige. Hasta corregirlo, no envíes promociones. |
-| 4 | **Consulta de reservas sin verificación**: quien conozca el teléfono de un cliente puede ver sus reservas. | Riesgo de privacidad real; conviene exigir teléfono + código. |
-| 5 | **`eas.json` tiene datos de ejemplo** en `submit.production.ios`. | `eas submit` de iOS falla hasta poner los reales o quitar esas tres líneas. |
-| 6 | **Confirmar "Seguro incluido"**: tener claras las condiciones de cobertura. | La ficha y la app lo anuncian. |
+| 1 | **Claves push en expo.dev**: subir FCM V1 (Android) y confirmar la APNs key (iOS). Ver sección 6. | Sin ellas las notificaciones no llegan. |
+| 2 | **Promociones push**: el panel permite enviar campañas, pero la app no pide consentimiento específico para publicidad ni ofrece darse de baja, y la política de privacidad solo menciona avisos operativos. | Apple (norma 4.5.4) lo exige. Hasta corregirlo, no envíes promociones. |
+| 3 | **Consulta de reservas sin verificación**: quien conozca el teléfono de un cliente puede ver sus reservas. | Riesgo de privacidad real; conviene exigir teléfono + código. |
+| 4 | **`eas.json` tiene datos de ejemplo** en `submit.production.ios`. | `eas submit` de iOS falla hasta poner los reales o quitar esas tres líneas. |
+| 5 | **Confirmar "Seguro incluido"**: tener claras las condiciones de cobertura. | La ficha y la app lo anuncian. |
 
 ## 1. Cuentas
 
@@ -33,7 +32,7 @@ Si vas a distribuir en la Unión Europea (por ejemplo España), Apple pide decla
 | Bundle ID (iOS) / Package (Android) | `com.frayrentcar.app` |
 | SKU (iOS) | `frayrentcar-ios` |
 | Versión | `1.1.0` |
-| Build iOS / versionCode Android | `2` / `2` |
+| Build iOS / versionCode Android | `3` / `3` |
 | Orientación | Vertical |
 | iPad | No soportado |
 | Permisos | Notificaciones |
@@ -141,12 +140,9 @@ Marca "Sign-in required: No". Si el mínimo de días cambia en Ajustes, actualiz
 
 **iOS:** en el primer `eas build`, acepta que EAS cree la **Apple Push Notifications key**.
 
-**Android:**
-1. En console.firebase.google.com crea un proyecto y añade una app Android `com.frayrentcar.app`.
-2. Descarga `google-services.json` y ponlo en `artifacts/mobile/`.
-3. En `app.json`, dentro de `android`: `"googleServicesFile": "./google-services.json"`.
-4. En Firebase > Configuración > Cuentas de servicio, genera una clave privada.
-5. `eas credentials` > Android > production > Google Service Account > subir la clave para **FCM V1**. Esa clave es secreta: **no la subas al repositorio**.
+**Android:** `google-services.json` y el `projectId` de Expo ya están configurados. Falta:
+1. En Firebase > Configuración > Cuentas de servicio, genera una clave privada.
+2. En expo.dev > proyecto > Credentials > Android > `com.frayrentcar.app`, subir la clave en **FCM V1 service account key**. Esa clave es secreta: **no la subas al repositorio**.
 
 ## 7. Compilar y subir
 

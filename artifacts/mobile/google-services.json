@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "655867999821",
+    "project_id": "frayrentcar",
+    "storage_bucket": "frayrentcar.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:655867999821:android:f20f466faacc8216050e04",
+        "android_client_info": {
+          "package_name": "com.frayrentcar.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA3BCHzIa56s-wRmijC0GpmDzMQeTlYfaQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
