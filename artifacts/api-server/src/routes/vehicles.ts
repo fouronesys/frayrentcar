@@ -215,7 +215,8 @@ router.get("/vehicles/:id/availability", async (req, res): Promise<void> => {
     GetVehicleAvailabilityResponse.parse({
       vehicleId: vehicle.id,
       isAvailable: vehicle.isAvailable,
-      unavailableRanges: ranges,
+      // Ruta pública: sin códigos de reserva ni motivos internos.
+      unavailableRanges: ranges.map((r) => ({ ...r, reason: null })),
       unavailableDates: dates,
     }),
   );

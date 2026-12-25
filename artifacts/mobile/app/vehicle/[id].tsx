@@ -181,7 +181,7 @@ export default function VehicleDetailScreen() {
       });
 
       await saveCustomerProfile(name, phone);
-      await recordBookingCode(result.booking.bookingCode);
+      await recordBookingCode(result.booking.bookingCode, phone);
 
       setLastBooking({
         code: result.booking.bookingCode,

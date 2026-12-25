@@ -30,6 +30,7 @@ import type {
   AdminSession,
   BookingCreateResult,
   BookingInput,
+  BookingLookupInput,
   BookingStatusUpdate,
   BookingWithVehicle,
   BusinessSettings,
@@ -38,7 +39,6 @@ import type {
   HealthStatus,
   ListAdminBookingsParams,
   ListVehiclesParams,
-  LookupBookingsParams,
   PushBroadcastInput,
   PushDevice,
   PushHistoryResponse,
@@ -1437,32 +1437,25 @@ export const useCreateBooking = <TError = ErrorType<ErrorEnvelope>,
       return useMutation(getCreateBookingMutationOptions(options), queryClient);
     }
 
-export const getLookupBookingsUrl = (params?: LookupBookingsParams,) => {
-  const normalizedParams = new URLSearchParams();
+export const getLookupBookingsUrl = () => {
 
-  Object.entries(params || {}).forEach(([key, value]) => {
 
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
 
-  const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/bookings/lookup?${stringifiedParams}` : `/api/bookings/lookup`
+  return `/api/bookings/lookup`
 }
 
 /**
- * @summary Look up customer bookings by phone, code, or push token
+ * @summary Look up customer bookings by matching code and phone pairs
  */
-export const lookupBookings = async (params?: LookupBookingsParams, options?: Parameters<typeof customFetch>[1]): Promise<BookingWithVehicle[]> => {
+export const lookupBookings = async (bookingLookupInput: BookingLookupInput, options?: Parameters<typeof customFetch>[1]): Promise<BookingWithVehicle[]> => {
 
-  return customFetch<BookingWithVehicle[]>(getLookupBookingsUrl(params),
+  return customFetch<BookingWithVehicle[]>(getLookupBookingsUrl(),
   {
     ...options,
-    method: 'GET'
-
-
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(bookingLookupInput)
   }
 );}
 
@@ -1470,80 +1463,51 @@ export const lookupBookings = async (params?: LookupBookingsParams, options?: Pa
 
 
 
-export const getLookupBookingsQueryKey = (params?: LookupBookingsParams,) => {
-    return [
-    `/api/bookings/lookup`, ...(params ? [params] : [])
-    ] as const;
+export const getLookupBookingsMutationKey = () => ['lookupBookings'] as const;
+
+export const getLookupBookingsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof lookupBookings>>, TError,LookupBookingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof lookupBookings>>, TError,LookupBookingsMutationVariables, TContext> => {
+
+const mutationKey = getLookupBookingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof lookupBookings>>, LookupBookingsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  lookupBookings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LookupBookingsMutationResult = NonNullable<Awaited<ReturnType<typeof lookupBookings>>>
+    export type LookupBookingsMutationBody = BodyType<BookingLookupInput>
+    export type LookupBookingsMutationError = ErrorType<unknown>
+    export type LookupBookingsMutationVariables = {data: BodyType<BookingLookupInput>}
+
+    /** @summary Look up customer bookings by matching code and phone pairs */
+export const useLookupBookings = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof lookupBookings>>, TError,LookupBookingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof lookupBookings>>,
+        TError,
+        LookupBookingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getLookupBookingsMutationOptions(options), queryClient);
     }
-
-
-export const getLookupBookingsQueryOptions = <TData = Awaited<ReturnType<typeof lookupBookings>>, TError = ErrorType<unknown>>(params?: LookupBookingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof lookupBookings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getLookupBookingsQueryKey(params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof lookupBookings>>> = ({ signal }) => lookupBookings(params, { signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof lookupBookings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type LookupBookingsQueryResult = NonNullable<Awaited<ReturnType<typeof lookupBookings>>>
-export type LookupBookingsQueryError = ErrorType<unknown>
-
-
-/** @summary Look up customer bookings by phone, code, or push token */
-export function useLookupBookings<TData = Awaited<ReturnType<typeof lookupBookings>>, TError = ErrorType<unknown>>(
- params: undefined |  LookupBookingsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof lookupBookings>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof lookupBookings>>,
-          TError,
-          Awaited<ReturnType<typeof lookupBookings>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Look up customer bookings by phone, code, or push token */
-export function useLookupBookings<TData = Awaited<ReturnType<typeof lookupBookings>>, TError = ErrorType<unknown>>(
- params?: LookupBookingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof lookupBookings>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof lookupBookings>>,
-          TError,
-          Awaited<ReturnType<typeof lookupBookings>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Look up customer bookings by phone, code, or push token */
-export function useLookupBookings<TData = Awaited<ReturnType<typeof lookupBookings>>, TError = ErrorType<unknown>>(
- params?: LookupBookingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof lookupBookings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Look up customer bookings by phone, code, or push token */
-export function useLookupBookings<TData = Awaited<ReturnType<typeof lookupBookings>>, TError = ErrorType<unknown>>(
- params?: LookupBookingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof lookupBookings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getLookupBookingsQueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
 
 export const getListAdminBookingsUrl = (params?: ListAdminBookingsParams,) => {
   const normalizedParams = new URLSearchParams();

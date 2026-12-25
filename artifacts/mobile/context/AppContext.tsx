@@ -35,13 +35,18 @@ if (Platform.OS !== 'web') {
 interface AppContextValue {
   customerName: string;
   customerPhone: string;
-  savedBookingCodes: string[];
+  savedBookings: SavedBooking[];
   expoPushToken: string | null;
   pushStatus: 'idle' | 'granted' | 'denied' | 'unsupported';
   isRequestingPush: boolean;
   saveCustomerProfile: (name: string, phone: string) => Promise<void>;
-  recordBookingCode: (code: string) => Promise<void>;
+  recordBookingCode: (code: string, phone: string) => Promise<void>;
   enablePushNotifications: (phoneOverride?: string) => Promise<string | null>;
+}
+
+export interface SavedBooking {
+  code: string;
+  phone: string;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -49,7 +54,7 @@ const AppContext = createContext<AppContextValue | null>(null);
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [customerName, setCustomerName] = useState<string>('');
   const [customerPhone, setCustomerPhone] = useState<string>('');
-  const [savedBookingCodes, setSavedBookingCodes] = useState<string[]>([]);
+  const [savedBookings, setSavedBookings] = useState<SavedBooking[]>([]);
   const [expoPushToken, setExpoPushToken] = useState<string | null>(null);
   const [pushStatus, setPushStatus] = useState<
     'idle' | 'granted' | 'denied' | 'unsupported'
@@ -73,8 +78,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (storedName) setCustomerName(storedName);
         if (storedPhone) setCustomerPhone(storedPhone);
         if (storedCodes) {
-          const parsed = JSON.parse(storedCodes) as string[];
-          if (Array.isArray(parsed)) setSavedBookingCodes(parsed);
+          // Antes se guardaba solo el código; se completa con el teléfono guardado.
+          const parsed = JSON.parse(storedCodes) as (string | SavedBooking)[];
+          if (Array.isArray(parsed)) {
+            setSavedBookings(
+              parsed
+                .map((item) =>
+                  typeof item === 'string'
+                    ? { code: item, phone: storedPhone ?? '' }
+                    : item,
+                )
+                .filter((item) => item.code && item.phone.length >= 7),
+            );
+          }
         }
         if (storedToken) {
           setExpoPushToken(storedToken);
@@ -114,9 +130,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
-  const recordBookingCode = useCallback(async (code: string) => {
-    setSavedBookingCodes((prev) => {
-      const next = Array.from(new Set([code, ...prev])).slice(0, 20);
+  const recordBookingCode = useCallback(async (code: string, phone: string) => {
+    setSavedBookings((prev) => {
+      const next = [
+        { code, phone: phone.trim() },
+        ...prev.filter((item) => item.code !== code),
+      ].slice(0, 20);
       AsyncStorage.setItem(STORAGE_KEYS.BOOKING_CODES, JSON.stringify(next)).catch(
         () => {},
       );
@@ -195,7 +214,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     () => ({
       customerName,
       customerPhone,
-      savedBookingCodes,
+      savedBookings,
       expoPushToken,
       pushStatus,
       isRequestingPush,
@@ -206,7 +225,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [
       customerName,
       customerPhone,
-      savedBookingCodes,
+      savedBookings,
       expoPushToken,
       pushStatus,
       isRequestingPush,

@@ -12,7 +12,7 @@ import {
 import {
   CreateBookingBody,
   CreateAdminBookingBody,
-  LookupBookingsQueryParams,
+  LookupBookingsBody,
   LookupBookingsResponse,
   ListAdminBookingsQueryParams,
   ListAdminBookingsResponse,
@@ -31,6 +31,7 @@ import {
   normalizeWhatsAppDigits,
 } from "../lib/whatsapp";
 import { dispatchExpoPush } from "../lib/expoPush";
+import { isLookupBlocked, recordLookupFailure } from "../lib/lookupGuard";
 
 const router: IRouter = Router();
 
@@ -200,22 +201,34 @@ router.post("/bookings", async (req, res): Promise<void> => {
   );
 
   res.status(201).json({
-    booking: formatted,
+    booking: toPublicBooking(formatted),
     whatsappUrl,
     whatsappMessage,
   });
 });
 
-router.get("/bookings/lookup", async (req, res): Promise<void> => {
-  const queryParsed = LookupBookingsQueryParams.safeParse(req.query);
-  if (!queryParsed.success) {
-    res.status(400).json({ error: queryParsed.error.message });
+// Lo que ve el cliente nunca incluye notas internas ni el token del dispositivo.
+function toPublicBooking<T extends { adminNotes: string; pushToken: string | null }>(booking: T): T {
+  return { ...booking, adminNotes: "", pushToken: null };
+}
+
+function samePhone(a: string, b: string): boolean {
+  const x = normalizeWhatsAppDigits(a);
+  const y = normalizeWhatsAppDigits(b);
+  if (x.length < 7 || y.length < 7) return false;
+  // Tolera el código de país, pero no coincidencias con pocos dígitos.
+  return x === y || (Math.min(x.length, y.length) >= 9 && (x.endsWith(y) || y.endsWith(x)));
+}
+
+router.post("/bookings/lookup", async (req, res): Promise<void> => {
+  const parsed = LookupBookingsBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Indica el teléfono y el código de la reserva." });
     return;
   }
-
-  const { phone, code, pushToken } = queryParsed.data;
-  if (!phone && !code && !pushToken) {
-    res.json([]);
+  const ip = req.ip ?? "unknown";
+  if (isLookupBlocked(ip)) {
+    res.status(429).json({ error: "Demasiados intentos. Espera 15 minutos y prueba de nuevo." });
     return;
   }
 
@@ -225,32 +238,22 @@ router.get("/bookings/lookup", async (req, res): Promise<void> => {
     getOrCreateBusinessSettings(),
   ]);
 
+  const matched = new Set<BookingRow>();
+  for (const { code, phone } of parsed.data.bookings) {
+    const cleanCode = code.trim().toUpperCase();
+    const hit = allBookings.find(
+      (row) => row.bookingCode.toUpperCase() === cleanCode && samePhone(row.customerPhone, phone),
+    );
+    if (hit) matched.add(hit);
+    else recordLookupFailure(ip, `${cleanCode}|${normalizeWhatsAppDigits(phone)}`);
+  }
+
   const vehicleMap = new Map(vehicles.map((v) => [v.id, v]));
-  const normalizedPhone = phone ? normalizeWhatsAppDigits(phone) : null;
-  const normalizedCode = code ? code.trim().toUpperCase() : null;
-
-  const matched = allBookings.filter((b) => {
-    if (normalizedCode && b.bookingCode.toUpperCase() === normalizedCode) {
-      return true;
-    }
-    if (
-      normalizedPhone &&
-      normalizedPhone.length >= 7 &&
-      normalizeWhatsAppDigits(b.customerPhone).endsWith(
-        normalizedPhone.slice(-10),
-      )
-    ) {
-      return true;
-    }
-    if (pushToken && b.pushToken && b.pushToken === pushToken) {
-      return true;
-    }
-    return false;
-  });
-
-  const formatted = matched.map((b) =>
-    formatBookingWithVehicle(b, vehicleMap.get(b.vehicleId), settings, "admin"),
-  );
+  const formatted = allBookings
+    .filter((row) => matched.has(row))
+    .map((row) =>
+      toPublicBooking(formatBookingWithVehicle(row, vehicleMap.get(row.vehicleId), settings, "admin")),
+    );
 
   res.json(LookupBookingsResponse.parse(formatted));
 });

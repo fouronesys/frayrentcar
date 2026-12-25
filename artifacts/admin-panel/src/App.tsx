@@ -7,6 +7,7 @@ import { Route, Switch, Redirect, useLocation, Router as WouterRouter } from "wo
 import { ErrorBoundary } from "@/components/error-boundary";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ApiError, useGetAdminDashboard } from "@workspace/api-client-react";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import Fleet from "@/pages/fleet";
@@ -151,11 +152,29 @@ function HomeGate() {
   );
 }
 
+// El servidor decide qué cuentas administran; aquí solo se explica el rechazo.
+function AdminOnly({ children }: { children: ReactNode }) {
+  const { error } = useGetAdminDashboard();
+  const { signOut } = useClerk();
+  if (error instanceof ApiError && error.status === 403) {
+    return (
+      <div className="grid min-h-[100dvh] place-items-center p-6 text-center">
+        <div className="max-w-sm space-y-4">
+          <h1 className="font-display text-2xl font-bold">Esta cuenta no tiene acceso</h1>
+          <p className="text-sm text-muted-foreground">Entra con un correo autorizado de Fray Rent Car.</p>
+          <button onClick={() => signOut()} className="gold-btn rounded-md px-5 py-2 text-sm font-bold" data-testid="button-no-access-signout">Cerrar sesión</button>
+        </div>
+      </div>
+    );
+  }
+  return <>{children}</>;
+}
+
 function protect(Page: ComponentType) {
   return function Protected() {
     return (
       <>
-        <Show when="signed-in"><Page /></Show>
+        <Show when="signed-in"><AdminOnly><Page /></AdminOnly></Show>
         <Show when="signed-out"><Redirect to="/sign-in" /></Show>
       </>
     );

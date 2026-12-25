@@ -575,12 +575,24 @@ export const CreateBookingResponse = zod.object({
 
 
 /**
- * @summary Look up customer bookings by phone, code, or push token
+ * @summary Look up customer bookings by matching code and phone pairs
  */
-export const LookupBookingsQueryParams = zod.object({
-  "phone": zod.coerce.string().optional(),
-  "code": zod.coerce.string().optional(),
-  "pushToken": zod.coerce.string().optional()
+export const lookupBookingsBodyBookingsItemCodeMin = 6;
+export const lookupBookingsBodyBookingsItemCodeMax = 20;
+
+export const lookupBookingsBodyBookingsItemPhoneMin = 7;
+export const lookupBookingsBodyBookingsItemPhoneMax = 30;
+
+export const lookupBookingsBodyBookingsMin = 1;
+export const lookupBookingsBodyBookingsMax = 20;
+
+
+
+export const LookupBookingsBody = zod.object({
+  "bookings": zod.array(zod.object({
+  "code": zod.string().min(lookupBookingsBodyBookingsItemCodeMin).max(lookupBookingsBodyBookingsItemCodeMax),
+  "phone": zod.string().min(lookupBookingsBodyBookingsItemPhoneMin).max(lookupBookingsBodyBookingsItemPhoneMax)
+})).min(lookupBookingsBodyBookingsMin).max(lookupBookingsBodyBookingsMax)
 })
 
 export const LookupBookingsResponseItem = zod.object({

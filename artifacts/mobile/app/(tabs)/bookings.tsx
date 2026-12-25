@@ -15,12 +15,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { useQuery } from '@tanstack/react-query';
 import {
-  useLookupBookings,
+  ApiError,
+  lookupBookings,
   type BookingWithVehicle,
 } from '@workspace/api-client-react';
 import { useColors } from '@/hooks/useColors';
-import { useAppContext } from '@/context/AppContext';
+import { useAppContext, type SavedBooking } from '@/context/AppContext';
 import { formatShortDate, formatUsd, resolveApiMediaUrl } from '@/lib/media';
 
 const STATUS_META: Record<
@@ -58,58 +60,51 @@ export default function MyBookingsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const {
-    customerPhone,
-    expoPushToken,
+    savedBookings,
     pushStatus,
     isRequestingPush,
     enablePushNotifications,
   } = useAppContext();
 
-  const [lookupInput, setLookupInput] = useState<string>('');
-  const [submittedQuery, setSubmittedQuery] = useState<{
-    phone?: string;
-    code?: string;
-  }>({});
+  const [phoneInput, setPhoneInput] = useState<string>('');
+  const [codeInput, setCodeInput] = useState<string>('');
+  const [manualSearch, setManualSearch] = useState<SavedBooking | null>(null);
+  const [searchError, setSearchError] = useState<string | null>(null);
 
-  const effectivePhone = submittedQuery.phone ?? (customerPhone || undefined);
-  const effectiveCode = submittedQuery.code;
-  const effectiveToken = expoPushToken ?? undefined;
-
-  const hasLookupParams = Boolean(
-    effectivePhone || effectiveCode || effectiveToken,
-  );
+  // Sin búsqueda manual se muestran las reservas hechas en este dispositivo.
+  const references = manualSearch ? [manualSearch] : savedBookings;
 
   const {
     data: bookings = [],
     isLoading,
     isRefetching,
+    error,
     refetch,
-  } = useLookupBookings(
-    {
-      phone: effectivePhone,
-      code: effectiveCode,
-      pushToken: effectiveToken,
-    },
-    {
-      query: {
-        enabled: hasLookupParams,
-      },
-    },
-  );
+  } = useQuery({
+    queryKey: ['/api/bookings/lookup', references],
+    queryFn: () => lookupBookings({ bookings: references }),
+    enabled: references.length > 0,
+    retry: false,
+  });
 
   const topPadding = Platform.OS === 'web' ? 67 : insets.top + 12;
 
   const handleSearch = () => {
-    const clean = lookupInput.trim();
-    if (!clean) {
-      setSubmittedQuery({});
+    const phone = phoneInput.trim();
+    const code = codeInput.trim().toUpperCase();
+    setSearchError(null);
+    if (!phone && !code) {
+      setManualSearch(null);
       return;
     }
-    if (clean.toUpperCase().startsWith('FRAY-')) {
-      setSubmittedQuery({ code: clean.toUpperCase() });
-    } else {
-      setSubmittedQuery({ phone: clean });
+    if (phone.replace(/\D/g, '').length < 7 || code.length < 6) {
+      setSearchError('Escribe el teléfono de la reserva y su código FRAY-.');
+      return;
     }
+    setManualSearch({
+      code: code.startsWith('FRAY-') ? code : `FRAY-${code}`,
+      phone,
+    });
   };
 
   const renderBooking = ({ item }: { item: BookingWithVehicle }) => {
@@ -300,25 +295,48 @@ export default function MyBookingsScreen() {
           </View>
         )}
 
+        <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
+          ¿Reservaste en otro dispositivo? Escribe tu teléfono y código.
+        </Text>
+        <View
+          style={[
+            styles.lookupInputWrap,
+            styles.lookupPhone,
+            { backgroundColor: colors.input, borderColor: colors.border },
+          ]}
+        >
+          <TextInput
+            value={phoneInput}
+            onChangeText={setPhoneInput}
+            onSubmitEditing={handleSearch}
+            placeholder="Teléfono de la reserva"
+            placeholderTextColor={colors.mutedForeground}
+            style={[styles.lookupInput, { color: colors.foreground }]}
+            keyboardType="phone-pad"
+            returnKeyType="search"
+            testID="bookings-lookup-phone"
+          />
+        </View>
         <View style={styles.lookupRow}>
-          <View
-            style={[
-              styles.lookupInputWrap,
-              { backgroundColor: colors.input, borderColor: colors.border },
-            ]}
-          >
-            <Feather name="search" size={15} color={colors.mutedForeground} />
-            <TextInput
-              value={lookupInput}
-              onChangeText={setLookupInput}
-              onSubmitEditing={handleSearch}
-              placeholder="Teléfono o código FRAY-..."
-              placeholderTextColor={colors.mutedForeground}
-              style={[styles.lookupInput, { color: colors.foreground }]}
-              returnKeyType="search"
-              testID="bookings-lookup-input"
-            />
-          </View>
+        <View
+          style={[
+            styles.lookupInputWrap,
+            { backgroundColor: colors.input, borderColor: colors.border },
+          ]}
+        >
+          <TextInput
+            value={codeInput}
+            onChangeText={setCodeInput}
+            onSubmitEditing={handleSearch}
+            placeholder="Código FRAY-..."
+            placeholderTextColor={colors.mutedForeground}
+            style={[styles.lookupInput, { color: colors.foreground }]}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            returnKeyType="search"
+            testID="bookings-lookup-code"
+          />
+        </View>
           <Pressable
             onPress={handleSearch}
             style={[styles.lookupBtn, { backgroundColor: colors.primary }]}
@@ -331,6 +349,14 @@ export default function MyBookingsScreen() {
             </Text>
           </Pressable>
         </View>
+        {searchError || error ? (
+          <Text style={[styles.subtitle, { color: colors.destructive }]}>
+            {searchError ??
+              (error instanceof ApiError && error.status === 429
+                ? 'Demasiados intentos. Espera 15 minutos.'
+                : 'No pudimos consultar tus reservas. Intenta de nuevo.')}
+          </Text>
+        ) : null}
       </View>
 
       {isLoading ? (
@@ -348,7 +374,7 @@ export default function MyBookingsScreen() {
             <RefreshControl
               refreshing={isRefetching}
               onRefresh={() => {
-                void refetch();
+                if (references.length > 0) void refetch();
               }}
               tintColor={colors.primary}
             />
@@ -361,13 +387,14 @@ export default function MyBookingsScreen() {
                 color={colors.mutedForeground}
               />
               <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
-                Aún no tienes reservas aquí
+                {manualSearch ? 'No encontramos esa reserva' : 'Aún no tienes reservas aquí'}
               </Text>
               <Text
                 style={[styles.emptySub, { color: colors.mutedForeground }]}
               >
-                Elige un vehículo en la pestaña Flota o busca con tu número de
-                teléfono o código de reserva.
+                {manualSearch
+                  ? 'Revisa el teléfono y el código. Si no los tienes, escríbenos por WhatsApp.'
+                  : 'Elige un vehículo en la pestaña Flota para hacer tu reserva.'}
               </Text>
             </View>
           }
@@ -440,6 +467,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: 12,
     height: 42,
+  },
+  // Fuera de la fila, ocupa todo el ancho con su altura fija.
+  lookupPhone: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 42,
   },
   lookupInput: {
     flex: 1,

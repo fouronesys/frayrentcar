@@ -355,6 +355,27 @@ export interface BookingInput {
   pushToken?: string | null;
 }
 
+export interface BookingReference {
+  /**
+     * @minLength 6
+     * @maxLength 20
+     */
+  code: string;
+  /**
+     * @minLength 7
+     * @maxLength 30
+     */
+  phone: string;
+}
+
+export interface BookingLookupInput {
+  /**
+     * @minItems 1
+     * @maxItems 20
+     */
+  bookings: BookingReference[];
+}
+
 export interface BookingCreateResult {
   booking: BookingWithVehicle;
   whatsappUrl: string;
@@ -573,12 +594,6 @@ export type ListVehiclesParams = {
   availableOnly?: boolean;
   startDate?: string;
   endDate?: string;
-};
-
-export type LookupBookingsParams = {
-  phone?: string;
-  code?: string;
-  pushToken?: string;
 };
 
 export type ListAdminBookingsParams = {

@@ -21,7 +21,7 @@ import {
   ObjectNotFoundError,
   ObjectStorageService,
 } from "../lib/objectStorage";
-import { getClerkUserId } from "../middlewares/auth";
+import { requireAdminAuth } from "../middlewares/auth";
 import { getClerkProxyHost } from "../middlewares/clerkProxyMiddleware";
 
 const router: IRouter = Router();
@@ -34,13 +34,8 @@ const objectStorageService = new ObjectStorageService();
  */
 router.post(
   "/storage/uploads/request-url",
+  requireAdminAuth,
   async (req: Request, res: Response): Promise<void> => {
-    const userId = getClerkUserId(req);
-    if (!userId) {
-      res.status(401).json({ error: "Unauthorized" });
-      return;
-    }
-
     const parsed = RequestUploadUrlBody.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: "Missing or invalid required fields" });
@@ -91,16 +86,11 @@ router.post(
  */
 router.put(
   "/storage/local-upload/*path",
+  requireAdminAuth,
   express.raw({ type: "*/*", limit: "25mb" }),
   async (req: Request, res: Response): Promise<void> => {
     if (!isLocalStorageEnabled()) {
       res.status(404).json({ error: "Local storage is not enabled" });
-      return;
-    }
-
-    const userId = getClerkUserId(req);
-    if (!userId) {
-      res.status(401).json({ error: "Unauthorized" });
       return;
     }
 
