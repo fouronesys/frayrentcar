@@ -1313,6 +1313,8 @@ components:
           type: ["string", "null"]
         isActive:
           type: boolean
+        promoOptIn:
+          type: boolean
         createdAt:
           type: string
           format: date-time
@@ -1332,6 +1334,9 @@ components:
           enum: [ios, android, web]
         customerPhone:
           type: ["string", "null"]
+        promoOptIn:
+          type: boolean
+          description: Consent to receive promotions. Omit to keep the current choice.
 
     PushBroadcastInput:
       type: object

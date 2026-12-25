@@ -24,7 +24,7 @@ const SECTIONS = [
   },
   {
     title: '3. Notificaciones push opcionales',
-    body: 'Si aceptas recibir notificaciones, registramos un token anónimo de tu dispositivo para avisarte cuando el estado de tu reserva cambia (confirmada, activa o completada) o cuando haya avisos importantes del servicio. Puedes desactivarlas en cualquier momento desde los ajustes de tu teléfono.',
+    body: 'Si aceptas recibir notificaciones, registramos un token anónimo de tu dispositivo para avisarte cuando el estado de tu reserva cambia (confirmada, activa o completada) Las promociones y otros avisos generales solo se envían si los activas en Contacto > Promociones y ofertas (vienen desactivados), y puedes desactivarlos allí mismo. También puedes apagar todas las notificaciones desde los ajustes de tu teléfono.',
   },
   {
     title: '4. Uso y protección de datos',

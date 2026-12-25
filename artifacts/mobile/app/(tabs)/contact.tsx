@@ -1,10 +1,12 @@
 import React from 'react';
 import {
+  Alert,
   Linking,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   View,
 } from 'react-native';
@@ -17,6 +19,7 @@ import * as Haptics from 'expo-haptics';
 import { useGetBusinessSettings } from '@workspace/api-client-react';
 import { useColors } from '@/hooks/useColors';
 import { BrandMark } from '@/components/BrandMark';
+import { useAppContext } from '@/context/AppContext';
 
 const SHOWROOM_HERO = require('@/assets/images/showroom-hero.png');
 
@@ -25,6 +28,22 @@ export default function ContactScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { data: settings } = useGetBusinessSettings();
+  const { promoOptIn, setPromoOptIn, isRequestingPush } = useAppContext();
+
+  const togglePromos = async (enabled: boolean) => {
+    const saved = await setPromoOptIn(enabled);
+    if (saved) return;
+    Alert.alert(
+      'No se pudo guardar',
+      enabled
+        ? 'Revisa tu conexión y que las notificaciones estén permitidas en los ajustes del teléfono.'
+        : 'Revisa tu conexión e inténtalo de nuevo.',
+      [
+        { text: 'Cerrar', style: 'cancel' },
+        { text: 'Abrir ajustes', onPress: () => Linking.openSettings() },
+      ],
+    );
+  };
 
   const topPadding = Platform.OS === 'web' ? 67 : insets.top + 14;
 
@@ -326,6 +345,36 @@ export default function ContactScreen() {
             ))}
           </View>
         </View>
+
+        {Platform.OS !== 'web' && (
+          <View
+            style={[
+              styles.igRow,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <Feather name="tag" size={18} color={colors.primary} />
+            <View style={styles.infoTexts}>
+              <Text style={[styles.infoValue, { color: colors.foreground }]}>
+                Promociones y ofertas
+              </Text>
+              <Text
+                style={[styles.infoLabel, { color: colors.mutedForeground }]}
+              >
+                Recibir publicidad por notificación. Puedes desactivarlo cuando
+                quieras.
+              </Text>
+            </View>
+            <Switch
+              value={promoOptIn}
+              onValueChange={togglePromos}
+              disabled={isRequestingPush}
+              trackColor={{ true: colors.primary, false: colors.border }}
+              accessibilityLabel="Recibir promociones y ofertas"
+              testID="contact-promo-switch"
+            />
+          </View>
+        )}
 
         <Pressable
           onPress={() => {

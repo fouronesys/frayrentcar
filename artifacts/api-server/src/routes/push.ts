@@ -12,7 +12,7 @@ import {
   ListPushHistoryResponse,
 } from "@workspace/api-zod";
 import { requireAdminAuth } from "../middlewares/auth";
-import { dispatchExpoPush, getAllActivePushTokens } from "../lib/expoPush";
+import { dispatchExpoPush, getPromoPushTokens } from "../lib/expoPush";
 
 const router: IRouter = Router();
 
@@ -23,7 +23,8 @@ router.post("/push/register", async (req, res): Promise<void> => {
     return;
   }
 
-  const { expoPushToken, platform, customerPhone } = parsed.data;
+  const { expoPushToken, platform, customerPhone, promoOptIn } =
+    parsed.data;
   const trimmedToken = expoPushToken.trim();
 
   const [existing] = await db
@@ -38,6 +39,7 @@ router.post("/push/register", async (req, res): Promise<void> => {
         platform,
         customerPhone: customerPhone?.trim() || existing.customerPhone,
         isActive: true,
+        promoOptIn: promoOptIn ?? existing.promoOptIn,
         updatedAt: new Date(),
       })
       .where(eq(pushDevicesTable.id, existing.id))
@@ -54,6 +56,7 @@ router.post("/push/register", async (req, res): Promise<void> => {
       platform,
       customerPhone: customerPhone?.trim() || null,
       isActive: true,
+      promoOptIn: promoOptIn ?? false,
     })
     .returning();
 
@@ -70,7 +73,7 @@ router.post(
       return;
     }
 
-    const tokens = await getAllActivePushTokens();
+    const tokens = await getPromoPushTokens();
     const record = await dispatchExpoPush({
       tokens,
       title: parsed.data.title.trim(),
@@ -88,7 +91,7 @@ router.get(
   requireAdminAuth,
   async (_req, res): Promise<void> => {
     const [activeTokens, notifications] = await Promise.all([
-      getAllActivePushTokens(),
+      getPromoPushTokens(),
       db
         .select()
         .from(pushNotificationsTable)

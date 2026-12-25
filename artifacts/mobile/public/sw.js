@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fray-rentcar-pwa-v5';
+const CACHE_NAME = 'fray-rentcar-pwa-v6';
 const APP_SHELL_URLS = [
   '/',
   '/manifest.json',

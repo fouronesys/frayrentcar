@@ -7,8 +7,7 @@ Revisado: diciembre 2026.
 | # | Pendiente | Por qué importa |
 |---|---|---|
 | 1 | **Claves push en expo.dev**: subir FCM V1 (Android) y confirmar la APNs key (iOS). Ver sección 6. | Sin ellas las notificaciones no llegan. |
-| 2 | **Promociones push**: el panel permite enviar campañas, pero la app no pide consentimiento específico para publicidad ni ofrece darse de baja, y la política de privacidad solo menciona avisos operativos. | Apple (norma 4.5.4) lo exige. Hasta corregirlo, no envíes promociones. |
-| 3 | **Confirmar "Seguro incluido"**: tener claras las condiciones de cobertura. | La ficha y la app lo anuncian. |
+| 2 | **Confirmar "Seguro incluido"**: tener claras las condiciones de cobertura. | La ficha y la app lo anuncian. |
 
 ## 1. Cuentas
 
@@ -30,7 +29,7 @@ Si vas a distribuir en la Unión Europea (por ejemplo España), Apple pide decla
 | Bundle ID (iOS) / Package (Android) | `com.frayrentcar.app` |
 | SKU (iOS) | `frayrentcar-ios` |
 | Versión | `1.1.0` |
-| Build iOS / versionCode Android | `4` / `4` |
+| Build iOS / versionCode Android | `5` / `5` |
 | Orientación | Vertical |
 | iPad | No soportado |
 | Permisos | Notificaciones |
@@ -104,7 +103,7 @@ Rastreo (tracking): **No**.
 |---|---|---|
 | Nombre | Funcionalidad de la app | Sí |
 | Número de teléfono | Funcionalidad de la app | Sí |
-| ID del dispositivo (token push) | Funcionalidad de la app | Sí |
+| ID del dispositivo (token push) | Funcionalidad de la app y publicidad del desarrollador | Sí |
 | Otro contenido del usuario (notas de la reserva) | Funcionalidad de la app | Sí |
 
 ### Google — Seguridad de los datos
@@ -113,7 +112,7 @@ Rastreo (tracking): **No**.
 - Información personal: **Nombre** y **Teléfono** (obligatorios para reservar).
 - IDs de dispositivo: **token push** (opcional).
 - Otro contenido generado por el usuario: **notas** (opcional).
-- Finalidad: funcionalidad de la app. Si activas promociones, añade comunicaciones del desarrollador y marketing.
+- Finalidad: funcionalidad de la app. Las promociones son opcionales (desactivadas por defecto): marca también comunicaciones del desarrollador y marketing.
 
 ### Otras declaraciones de Google (Contenido de la app)
 - Anuncios: No.

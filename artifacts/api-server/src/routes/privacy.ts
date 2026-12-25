@@ -75,7 +75,7 @@ const PRIVACY_HTML = `<!doctype html>
 
       <section>
         <h2>3. Notificaciones push opcionales</h2>
-        <p>Si otorgas permiso de notificaciones en tu dispositivo, almacenamos un identificador técnico de Expo Push exclusivamente para notificarte sobre el estado de tus reservas o avisos operativos del servicio. Puedes revocar este permiso en cualquier momento desde la configuración de tu dispositivo.</p>
+        <p>Si otorgas permiso de notificaciones en tu dispositivo, almacenamos un identificador técnico de Expo Push para notificarte sobre el estado de tus reservas. Las promociones y otros avisos generales solo se envían si los activas en la app, en Contacto &gt; Promociones y ofertas (vienen desactivados), y puedes desactivarlos allí mismo. También puedes revocar el permiso de notificaciones desde la configuración de tu dispositivo.</p>
       </section>
 
       <section>

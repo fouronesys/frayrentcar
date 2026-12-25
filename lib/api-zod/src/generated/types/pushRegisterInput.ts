@@ -13,4 +13,6 @@ export interface PushRegisterInput {
   platform: PushRegisterInputPlatform;
   /** @nullable */
   customerPhone?: string | null;
+  /** Consent to receive promotions. Omit to keep the current choice. */
+  promoOptIn?: boolean;
 }

@@ -1,4 +1,4 @@
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import {
   db,
   pushDevicesTable,
@@ -128,10 +128,16 @@ export async function dispatchExpoPush(params: {
   return record;
 }
 
-export async function getAllActivePushTokens(): Promise<string[]> {
+// Envíos masivos: solo dispositivos que aceptaron recibir promociones.
+export async function getPromoPushTokens(): Promise<string[]> {
   const rows = await db
     .select({ token: pushDevicesTable.expoPushToken })
     .from(pushDevicesTable)
-    .where(eq(pushDevicesTable.isActive, true));
+    .where(
+      and(
+        eq(pushDevicesTable.isActive, true),
+        eq(pushDevicesTable.promoOptIn, true),
+      ),
+    );
   return rows.map((r) => r.token);
 }

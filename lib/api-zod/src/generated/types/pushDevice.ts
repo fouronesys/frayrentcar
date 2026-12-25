@@ -14,6 +14,7 @@ export interface PushDevice {
   /** @nullable */
   customerPhone?: string | null;
   isActive: boolean;
+  promoOptIn?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }

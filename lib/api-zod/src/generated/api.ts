@@ -755,7 +755,8 @@ export const registerPushDeviceBodyExpoPushTokenMin = 5;
 export const RegisterPushDeviceBody = zod.object({
   "expoPushToken": zod.string().min(registerPushDeviceBodyExpoPushTokenMin),
   "platform": zod.enum(['ios', 'android', 'web']),
-  "customerPhone": zod.string().nullish()
+  "customerPhone": zod.string().nullish(),
+  "promoOptIn": zod.boolean().optional().describe('Consent to receive promotions. Omit to keep the current choice.')
 })
 
 export const RegisterPushDeviceResponse = zod.object({
@@ -764,6 +765,7 @@ export const RegisterPushDeviceResponse = zod.object({
   "platform": zod.enum(['ios', 'android', 'web']),
   "customerPhone": zod.string().nullish(),
   "isActive": zod.boolean(),
+  "promoOptIn": zod.boolean().optional(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })

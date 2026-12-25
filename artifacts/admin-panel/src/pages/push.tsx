@@ -38,7 +38,7 @@ export default function Push() {
       <div className="grid gap-6 lg:grid-cols-[420px_1fr]">
         <div className="space-y-4">
           <div className="panel panel-hair relative overflow-hidden p-5">
-            <div className="tick flex items-center gap-2"><Smartphone className="h-3 w-3" />Dispositivos activos</div>
+            <div className="tick flex items-center gap-2"><Smartphone className="h-3 w-3" />Suscritos a promociones</div>
             {isLoading ? <Skeleton className="mt-3 h-10 w-24 bg-muted" /> : <div className="mt-2 font-mono text-5xl font-semibold gold-text" data-testid="text-active-devices">{data?.activeDevicesCount ?? 0}</div>}
             <p className="mt-1 text-xs text-muted-foreground">Teléfonos con la app instalada y avisos permitidos.</p>
           </div>

@@ -446,6 +446,7 @@ export interface PushDevice {
   /** @nullable */
   customerPhone?: string | null;
   isActive: boolean;
+  promoOptIn?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -465,6 +466,8 @@ export interface PushRegisterInput {
   platform: PushRegisterInputPlatform;
   /** @nullable */
   customerPhone?: string | null;
+  /** Consent to receive promotions. Omit to keep the current choice. */
+  promoOptIn?: boolean;
 }
 
 export type PushBroadcastInputType = typeof PushBroadcastInputType[keyof typeof PushBroadcastInputType];

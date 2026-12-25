@@ -18,6 +18,7 @@ const STORAGE_KEYS = {
   CUSTOMER_PHONE: 'fray_customer_phone',
   BOOKING_CODES: 'fray_booking_codes',
   PUSH_TOKEN: 'fray_push_token',
+  PROMO_OPT_IN: 'fray_promo_opt_in',
 };
 
 if (Platform.OS !== 'web') {
@@ -41,7 +42,12 @@ interface AppContextValue {
   isRequestingPush: boolean;
   saveCustomerProfile: (name: string, phone: string) => Promise<void>;
   recordBookingCode: (code: string, phone: string) => Promise<void>;
-  enablePushNotifications: (phoneOverride?: string) => Promise<string | null>;
+  enablePushNotifications: (
+    phoneOverride?: string,
+    promoChoice?: boolean,
+  ) => Promise<string | null>;
+  promoOptIn: boolean;
+  setPromoOptIn: (enabled: boolean) => Promise<boolean>;
 }
 
 export interface SavedBooking {
@@ -61,20 +67,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   >(Platform.OS === 'web' ? 'unsupported' : 'idle');
   const [isRequestingPush, setIsRequestingPush] = useState<boolean>(false);
 
+  const [promoOptIn, setPromoOptInState] = useState<boolean>(false);
+
   const registerDeviceMutation = useRegisterPushDevice();
 
   useEffect(() => {
     let active = true;
     (async () => {
       try {
-        const [storedName, storedPhone, storedCodes, storedToken] =
+        const [storedName, storedPhone, storedCodes, storedToken, storedPromo] =
           await Promise.all([
             AsyncStorage.getItem(STORAGE_KEYS.CUSTOMER_NAME),
             AsyncStorage.getItem(STORAGE_KEYS.CUSTOMER_PHONE),
             AsyncStorage.getItem(STORAGE_KEYS.BOOKING_CODES),
             AsyncStorage.getItem(STORAGE_KEYS.PUSH_TOKEN),
+            AsyncStorage.getItem(STORAGE_KEYS.PROMO_OPT_IN),
           ]);
         if (!active) return;
+        setPromoOptInState(storedPromo === 'true');
         if (storedName) setCustomerName(storedName);
         if (storedPhone) setCustomerPhone(storedPhone);
         if (storedCodes) {
@@ -144,7 +154,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const enablePushNotifications = useCallback(
-    async (phoneOverride?: string): Promise<string | null> => {
+    async (
+      phoneOverride?: string,
+      promoChoice?: boolean,
+    ): Promise<string | null> => {
       if (Platform.OS === 'web') {
         setPushStatus('unsupported');
         return null;
@@ -196,6 +209,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               expoPushToken: tokenValue,
               platform,
               customerPhone: phoneOverride ?? (customerPhone || null),
+              // Sin elección explícita, el servidor conserva la anterior.
+              promoOptIn: promoChoice,
             },
           });
         }
@@ -210,6 +225,38 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [customerPhone, registerDeviceMutation],
   );
 
+  // Devuelve false si no se pudo guardar la elección en el servidor.
+  const setPromoOptIn = useCallback(
+    async (enabled: boolean): Promise<boolean> => {
+      // Sin token nunca se registró el dispositivo: no hay nada que dar de baja.
+      if (enabled || expoPushToken) {
+        if (enabled) {
+          const token = await enablePushNotifications(undefined, true);
+          if (!token) return false;
+        } else {
+          try {
+            await registerDeviceMutation.mutateAsync({
+              data: {
+                expoPushToken: expoPushToken as string,
+                platform: Platform.OS === 'ios' ? 'ios' : 'android',
+                promoOptIn: false,
+              },
+            });
+          } catch {
+            return false;
+          }
+        }
+      }
+      setPromoOptInState(enabled);
+      await AsyncStorage.setItem(
+        STORAGE_KEYS.PROMO_OPT_IN,
+        String(enabled),
+      ).catch(() => {});
+      return true;
+    },
+    [expoPushToken, enablePushNotifications, registerDeviceMutation],
+  );
+
   const value = useMemo<AppContextValue>(
     () => ({
       customerName,
@@ -221,6 +268,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       saveCustomerProfile,
       recordBookingCode,
       enablePushNotifications,
+      promoOptIn,
+      setPromoOptIn,
     }),
     [
       customerName,
@@ -232,6 +281,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       saveCustomerProfile,
       recordBookingCode,
       enablePushNotifications,
+      promoOptIn,
+      setPromoOptIn,
     ],
   );
 

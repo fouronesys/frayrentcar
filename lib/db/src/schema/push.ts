@@ -16,6 +16,8 @@ export const pushDevicesTable = pgTable("push_devices", {
   platform: text("platform").notNull().default("ios"),
   customerPhone: text("customer_phone"),
   isActive: boolean("is_active").notNull().default(true),
+  // Consentimiento explícito para publicidad; los avisos de reserva no dependen de él.
+  promoOptIn: boolean("promo_opt_in").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
