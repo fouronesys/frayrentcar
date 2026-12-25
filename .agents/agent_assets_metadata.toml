@@ -20,13 +20,13 @@ id = "l9hLI8ZAUoxHJQtiSA_Kw"
 uri = "file://store-assets/FrayRentCar-tiendas.zip"
 type = "unspecified"
 title = "Paquete para App Store y Google Play"
-description = "Capturas en tamaños exactos, íconos, gráfico destacado y textos para copiar."
+description = "Capturas, iconos, gráfico destacado y textos actualizados"
 logical_id = "d3a44b93-c6f6-4ac9-9303-249531c789cd"
-content_hash = "sha256:88223c4991406a2c323177bd1fb98b6aa06ff1db20daa7c81469b3eaa24c329b"
-size = 16546474
-mtime_ms = 1798171277922
-storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:de5ee69d-dd89-42ac-bc6c-f43a1864bdb9/d3a44b93-c6f6-4ac9-9303-249531c789cd/2e4b8364-c571-4263-b90f-4ae2c8d27f3e"
-storage_version_token = "1798171287430352"
+content_hash = "sha256:a9bede5becbb37a65c6663011e87eba7b29858977b860e53681daa931c0b649a"
+size = 16706029
+mtime_ms = 1798178789885
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:de5ee69d-dd89-42ac-bc6c-f43a1864bdb9/d3a44b93-c6f6-4ac9-9303-249531c789cd/660ebeae-9949-4570-911c-5c32ba43800b"
+storage_version_token = "1798178797415339"
 content_type = "application/octet-stream"
 
 [[outputs]]
