@@ -76,6 +76,7 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "owner": "fouronesys"
   }
 }
