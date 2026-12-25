@@ -56,3 +56,7 @@ Thumbs.db
 
 # Imágenes generadas para las tiendas
 /store-assets/
+
+# Claves de Firebase: se guardan fuera del repo (EAS las toma del disco vía .easignore)
+**/google-services.json
+**/GoogleService-Info.plist

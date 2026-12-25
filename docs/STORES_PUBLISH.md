@@ -138,7 +138,7 @@ Marca "Sign-in required: No". Si el mínimo de días cambia en Ajustes, actualiz
 
 **iOS:** en el primer `eas build`, acepta que EAS cree la **Apple Push Notifications key**.
 
-**Android:** `google-services.json` y el `projectId` de Expo ya están configurados. Falta:
+**Android:** `google-services.json` no está en el repositorio: descárgalo de Firebase (Configuración del proyecto > app Android) y ponlo en `artifacts/mobile/` antes de compilar. Falta además:
 1. En Firebase > Configuración > Cuentas de servicio, genera una clave privada.
 2. En expo.dev > proyecto > Credentials > Android > `com.frayrentcar.app`, subir la clave en **FCM V1 service account key**. Esa clave es secreta: **no la subas al repositorio**.
 
