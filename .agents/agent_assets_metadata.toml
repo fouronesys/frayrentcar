@@ -14,3 +14,31 @@ mtime_ms = 1798153991371
 storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:de5ee69d-dd89-42ac-bc6c-f43a1864bdb9/d20fbf24-fc85-4134-9e0a-1a8439a13bb6/5b98533c-0f2f-4283-9ece-efd6d4f59904"
 storage_version_token = "1798153996621496"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "l9hLI8ZAUoxHJQtiSA_Kw"
+uri = "file://store-assets/FrayRentCar-tiendas.zip"
+type = "unspecified"
+title = "Paquete para App Store y Google Play"
+description = "Capturas en tamaños exactos, íconos, gráfico destacado y textos para copiar."
+logical_id = "d3a44b93-c6f6-4ac9-9303-249531c789cd"
+content_hash = "sha256:88223c4991406a2c323177bd1fb98b6aa06ff1db20daa7c81469b3eaa24c329b"
+size = 16546474
+mtime_ms = 1798171277922
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:de5ee69d-dd89-42ac-bc6c-f43a1864bdb9/d3a44b93-c6f6-4ac9-9303-249531c789cd/2e4b8364-c571-4263-b90f-4ae2c8d27f3e"
+storage_version_token = "1798171287430352"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "SwLQPm096pYW7Cq58Z2Q3"
+uri = "file://store-assets/vista-previa.jpg"
+type = "image"
+title = "Vista previa de las capturas"
+description = "Las cinco imágenes de la versión Android; las de iPhone siguen el mismo diseño."
+logical_id = "75077784-394d-4f1e-bbfb-19c68ca87484"
+content_hash = "sha256:aadb6184878162f28721f8bb5dfcd7b8559ffdbafb097486c9e4d836d8d1e066"
+size = 214527
+mtime_ms = 1798171279105
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:de5ee69d-dd89-42ac-bc6c-f43a1864bdb9/75077784-394d-4f1e-bbfb-19c68ca87484/09c537be-65bd-4650-a77a-62eb2aa52284"
+storage_version_token = "1798171288010569"
+content_type = "image/jpeg"
